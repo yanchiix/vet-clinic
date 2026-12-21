@@ -131,13 +131,16 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
         const schedule = await trx.selectFrom('staff_schedule').select('staff_id').where('staff_id', '=', staffId).limit(1).executeTakeFirst();
         const appointment = await trx.selectFrom('appointment').select('id').where('veterinarian_id', '=', staffId).limit(1).executeTakeFirst();
         const record = await trx.selectFrom('medical_record').select('id').where('author_id', '=', staffId).limit(1).executeTakeFirst();
-        // Рекомендації й направлення — з F06.
+        const recommendation = await trx.selectFrom('recommendation').select('id').where('author_id', '=', staffId).limit(1).executeTakeFirst();
+        const referral = await trx.selectFrom('referral').select('id').where('author_id', '=', staffId).limit(1).executeTakeFirst();
         const blocking = [
           ...(staffId === actor.id ? ['self'] : []),
           ...(target.password_hash !== null ? ['password'] : []),
           ...(schedule ? ['schedule'] : []),
           ...(appointment ? ['appointments'] : []),
           ...(record ? ['medical_records'] : []),
+          ...(recommendation ? ['recommendations'] : []),
+          ...(referral ? ['referrals'] : []),
         ];
         if (blocking.length > 0) throw deletionBlocked(blocking);
         await trx

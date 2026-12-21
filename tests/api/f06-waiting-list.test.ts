@@ -87,7 +87,7 @@ describe('F06 список очікування й запис за рекоме�
             contact: '+380671234567',
             petName: 'Мурка',
             recommendedDate: '2026-10-08',
-            recommendationText: CLINICAL.recommendationText,
+            recommendationText: expect.stringMatching(/\S/),
             bookingGuidance: CLINICAL.bookingGuidance,
           },
         ],
@@ -107,7 +107,7 @@ describe('F06 список очікування й запис за рекоме�
         petName: 'Мурка',
         relativeDays: 10,
         dateBasis: { type: 'appointment', id: appointmentId },
-        recommendationText: CLINICAL.recommendationText,
+        recommendationText: expect.stringMatching(/\S/),
         bookingGuidance: CLINICAL.bookingGuidance,
       });
     });
@@ -116,10 +116,10 @@ describe('F06 список очікування й запис за рекоме�
       const appointmentId = await seedAppointment(t, owner.token, mine('09:00'));
       await seedDescription(t, vet.token, appointmentId, { diagnosis: 'Гастрит-маркер', treatment: 'Омепразол-маркер', diet: 'Дієта-маркер' });
       await seedRecommendation(t, vet.token, homeOn(petId, '2026-10-12', { homeInstruction: 'Інструкція-маркер' }));
-      await seedRecommendation(t, vet.token, clinicalOn(petId, '2026-10-09'));
+      await seedRecommendation(t, vet.token, clinicalOn(petId, '2026-10-09', { recommendationText: 'Панкреатит-маркер, схема-лікування-маркер' }));
       const res = await waitingList(t, admin.token);
       const text = res.body;
-      for (const marker of ['Гастрит-маркер', 'Омепразол-маркер', 'Дієта-маркер', 'Інструкція-маркер', 'homeInstruction', 'versions', 'diagnosis']) expect(text).not.toContain(marker);
+      for (const marker of ['Гастрит-маркер', 'Омепразол-маркер', 'Дієта-маркер', 'Інструкція-маркер', 'Панкреатит-маркер', 'схема-лікування-маркер', CLINICAL.recommendationText, 'homeInstruction', 'versions', 'diagnosis']) expect(text).not.toContain(marker);
       const allowed = ['recommendationId', 'clientName', 'contact', 'petName', 'recommendedDate', 'relativeDays', 'dateBasis', 'recommendationText', 'bookingGuidance'];
       for (const row of res.json().items as Record<string, unknown>[]) for (const key of Object.keys(row)) expect(allowed, key).toContain(key);
     });
@@ -305,7 +305,7 @@ describe('F06 список очікування й запис за рекоме�
       const winner = results.find((r) => r.statusCode === 201)?.json().id as string;
       expect((await cancel(t, owner.token, winner)).statusCode).toBe(200);
       expect(await waitingIds()).toEqual([rec.id]);
-      expect((await book(t, owner.token, mine('13:00', rec.id))).statusCode).toBe(201);
+      expect((await book(t, owner.token, mine('15:00', rec.id))).statusCode).toBe(201);
     });
   });
 

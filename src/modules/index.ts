@@ -8,6 +8,8 @@ import { createClientProfileHandlers } from './clients/profiles.ts';
 import { createRecoveryHandlers } from './clients/recovery.ts';
 import { createRegistrationHandlers } from './clients/registration.ts';
 import { createAppointmentHandlers } from './appointments/appointments.ts';
+import { createRecommendationHandlers } from './care/recommendations.ts';
+import { createReferralHandlers } from './care/referrals.ts';
 import { createScheduleHandlers } from './appointments/schedules.ts';
 import type { ModuleDeps } from './deps.ts';
 import { createMedicalRecordHandlers } from './medical/records.ts';
@@ -44,6 +46,8 @@ export function createModules(deps: ModuleDeps): Modules {
       ...createScheduleHandlers(deps),
       ...createAppointmentHandlers(deps),
       ...createMedicalRecordHandlers(deps),
+      ...createRecommendationHandlers(deps),
+      ...createReferralHandlers(deps),
     },
     securityHandlers: createAuthHandlers(deps),
   };

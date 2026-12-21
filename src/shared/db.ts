@@ -173,6 +173,7 @@ export interface AppointmentTable {
   created_by_type: 'client' | 'staff';
   created_by_id: string;
   idempotency_key: string;
+  recommendation_id: Generated<string | null>;
   created_at: Timestamp;
 }
 
@@ -228,6 +229,63 @@ export interface MedicalVersionAttachmentTable {
 }
 
 /** Схема БД; таблиці додаються міграціями разом із функціональними пакетами. */
+export interface RecommendationTable {
+  id: Generated<string>;
+  pet_id: string;
+  author_id: string;
+  format: 'У клініці' | 'Вдома';
+  recommendation_text: string;
+  booking_guidance: string | null;
+  recommended_date: string;
+  relative_days: number | null;
+  basis_type: 'appointment' | 'performedProcedure' | null;
+  basis_id: string | null;
+  home_instruction: string | null;
+  canceled: Generated<boolean>;
+  cancellation_reason: string | null;
+  created_at: Timestamp;
+}
+
+export interface RecommendationVersionTable {
+  id: Generated<string>;
+  recommendation_id: string;
+  seq: number;
+  reason: string;
+  changed_at: Timestamp;
+  format: string;
+  recommendation_text: string;
+  booking_guidance: string | null;
+  recommended_date: string;
+  relative_days: number | null;
+  basis_type: string | null;
+  basis_id: string | null;
+  home_instruction: string | null;
+}
+
+export interface ReferralTable {
+  id: Generated<string>;
+  pet_id: string;
+  author_id: string;
+  issued_date: string;
+  prescribed: string;
+  direction: 'аналіз' | 'обстеження' | 'спеціаліст' | 'зовнішня установа';
+  institution: string | null;
+  appointment_id: string | null;
+  annulled: Generated<boolean>;
+  annulment_reason: string | null;
+  created_at: Timestamp;
+}
+
+export interface ReferralRevisionTable {
+  id: Generated<string>;
+  referral_id: string;
+  seq: number;
+  reason: string;
+  changed_at: Timestamp;
+  changed_by: string;
+  previous_values: ColumnType<Record<string, unknown>, string, never>;
+}
+
 export interface Database {
   client_access_recovery: ClientAccessRecoveryTable;
   sms_code: SmsCodeTable;
@@ -248,6 +306,10 @@ export interface Database {
   medical_record_version: MedicalRecordVersionTable;
   medical_attachment: MedicalAttachmentTable;
   medical_version_attachment: MedicalVersionAttachmentTable;
+  recommendation: RecommendationTable;
+  recommendation_version: RecommendationVersionTable;
+  referral: ReferralTable;
+  referral_revision: ReferralRevisionTable;
 }
 
 /** Порушення унікального обмеження PostgreSQL (унікальність забезпечує БД, а не лише код). */

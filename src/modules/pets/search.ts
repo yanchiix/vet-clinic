@@ -58,11 +58,19 @@ export function createPetSearchHandlers(deps: ModuleDeps): Handlers {
       const { reason } = request.query as { reason: string };
       await deps.db.transaction().execute(async (trx) => {
         const pet = await findPet(trx, petId, true);
-        // Рекомендації, направлення й позначки — з F06–F07.
+        // Позначки смерті й припинення опіки — з F07.
         const reviewed = await trx.selectFrom('pet_change_proposal').select('id').where('pet_id', '=', pet.id).where('decision', 'is not', null).limit(1).executeTakeFirst();
         const appointment = await trx.selectFrom('appointment').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
         const record = await trx.selectFrom('medical_record').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
-        const blocking = [...(appointment ? ['appointments'] : []), ...(record ? ['medical_records'] : []), ...(reviewed ? ['change_proposals'] : [])];
+        const recommendation = await trx.selectFrom('recommendation').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
+        const referral = await trx.selectFrom('referral').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
+        const blocking = [
+          ...(appointment ? ['appointments'] : []),
+          ...(record ? ['medical_records'] : []),
+          ...(recommendation ? ['recommendations'] : []),
+          ...(referral ? ['referrals'] : []),
+          ...(reviewed ? ['change_proposals'] : []),
+        ];
         if (blocking.length > 0) throw deletionBlocked(blocking);
         await trx
           .insertInto('deletion_trail')
