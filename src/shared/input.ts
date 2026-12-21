@@ -2,10 +2,7 @@ import { invalidRequest } from './errors.ts';
 import { isAcceptablePassword } from './passwords.ts';
 import { normalizePhone } from './phone.ts';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Ідентифікатор, якого не може бути в БД (не UUID), означає відсутній ресурс. */
-export const isUuid = (value: string) => UUID.test(value);
+export { isUuid } from './uuid.ts';
 
 /** Номер із тіла запиту, нормалізований за REQ-F-002, або `400`. */
 export function requirePhone(value: string, path: string): string {

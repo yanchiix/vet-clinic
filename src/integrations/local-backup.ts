@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { Temporal } from '@js-temporal/polyfill';
 import type { BackupCopy, BackupTarget } from '../modules/operations/backup.ts';
 import type { Clock } from '../shared/clock.ts';
+import { isCanonicalUuid } from '../shared/uuid.ts';
 
 /** Клієнтські засоби PostgreSQL 17 за ім’ям бази; паролі в аргументах і журналі не передаються. */
 export interface PgTools {
@@ -92,7 +93,6 @@ interface Manifest {
   files: { path: string; sha256: string; size: number }[];
 }
 
-const COPY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DUMP = 'database.dump';
 const FILES = 'files';
 const MANIFEST = 'manifest.json';
@@ -146,7 +146,7 @@ export function createLocalBackupTarget(options: LocalBackupOptions): LocalBacku
   if (inside(filesDir, dir) || inside(dir, filesDir)) throw new Error('Каталог копій і каталог вкладень не можуть містити один одного');
 
   const copyPath = (id: string): string => {
-    if (!COPY_ID.test(id)) throw new Error('Недійсний ідентифікатор копії');
+    if (!isCanonicalUuid(id)) throw new Error('Недійсний ідентифікатор копії');
     return join(dir, id);
   };
 
@@ -205,7 +205,7 @@ export function createLocalBackupTarget(options: LocalBackupOptions): LocalBacku
   async function list(): Promise<BackupCopy[]> {
     const copies: BackupCopy[] = [];
     for (const entry of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
-      if (!entry.isDirectory() || !COPY_ID.test(entry.name)) continue;
+      if (!entry.isDirectory() || !isCanonicalUuid(entry.name)) continue;
       const manifest = await readManifest(join(dir, entry.name));
       if (manifest?.id === entry.name) copies.push({ id: entry.name, createdAt: Temporal.Instant.from(manifest.createdAt) });
     }

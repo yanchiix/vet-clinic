@@ -6,6 +6,7 @@ import { isUuid } from '../../shared/input.ts';
 import { parseDate } from '../appointments/time.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { authorizeMedicalAccess, findPetForAccess } from '../medical/repository.ts';
+import { isVeterinarian } from '../access/authorization.ts';
 
 type Db = Kysely<Database>;
 type Direction = 'аналіз' | 'обстеження' | 'спеціаліст' | 'зовнішня установа';
@@ -59,7 +60,7 @@ async function findReferral(db: Db, id: string, lock = false): Promise<ReferralR
 }
 
 function requireAuthor(actor: Actor, row: { author_id: string }): { id: string } {
-  if (actor.type !== 'staff' || actor.role !== 'veterinarian' || actor.id !== row.author_id) throw forbidden();
+  if (!isVeterinarian(actor) || actor.id !== row.author_id) throw forbidden();
   return actor;
 }
 
@@ -83,7 +84,7 @@ export function createReferralHandlers(deps: ModuleDeps): Handlers {
     // REQ-F-065: лише ветеринар; рекомендація автоматично не створюється
     async createReferral(request, reply) {
       const actor = request.actor;
-      if (actor.type !== 'staff' || actor.role !== 'veterinarian') throw forbidden();
+      if (!isVeterinarian(actor)) throw forbidden();
       const { petId } = request.params as { petId: string };
       const pet = await findPetForAccess(db, petId);
       const body = (request.submittedBody ?? request.body) as Record<string, unknown>;

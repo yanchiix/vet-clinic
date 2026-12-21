@@ -1,7 +1,7 @@
 import type { Actor, Handlers } from '../../app.ts';
 import { isExclusionViolation, isUniqueViolation, type AppointmentStatus } from '../../shared/db.ts';
 import { conflict, forbidden, invalidRequest } from '../../shared/errors.ts';
-import { requireStaff } from '../access/authorization.ts';
+import { isAdministrator, isVeterinarian, requireStaff } from '../access/authorization.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { hasCorrectDescription } from '../medical/repository.ts';
 import { COLUMNS, findAppointment, loadVeterinarian, toViews, type AppointmentRow } from './appointments.ts';
@@ -13,8 +13,7 @@ import { Temporal } from '@js-temporal/polyfill';
 
 type StatusBody = { status: AppointmentStatus; reason?: string };
 
-const isAdministrator = (actor: Actor) => actor.type === 'staff' && actor.role === 'administrator';
-const isAssignedVet = (actor: Actor, row: AppointmentRow) => actor.type === 'staff' && actor.role === 'veterinarian' && actor.id === row.veterinarian_id;
+const isAssignedVet = (actor: Actor, row: AppointmentRow) => isVeterinarian(actor) && actor.id === row.veterinarian_id;
 
 export function createStatusHandlers(deps: ModuleDeps): Handlers {
   return {

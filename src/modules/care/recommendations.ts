@@ -4,7 +4,7 @@ import type { Actor, Handlers } from '../../app.ts';
 import type { Database } from '../../shared/db.ts';
 import { conflict, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
 import { isUuid } from '../../shared/input.ts';
-import { requireAdministrator } from '../access/authorization.ts';
+import { isVeterinarian, requireAdministrator } from '../access/authorization.ts';
 import { localDate, parseDate } from '../appointments/time.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { authorizeMedicalAccess, findPetForAccess } from '../medical/repository.ts';
@@ -116,7 +116,7 @@ async function findRecommendation(db: Db, id: string, lock = false): Promise<Rec
 }
 
 function requireAuthor(actor: Actor, row: { author_id: string }): { id: string } {
-  if (actor.type !== 'staff' || actor.role !== 'veterinarian' || actor.id !== row.author_id) throw forbidden();
+  if (!isVeterinarian(actor) || actor.id !== row.author_id) throw forbidden();
   return actor;
 }
 
@@ -252,7 +252,7 @@ export function createRecommendationHandlers(deps: ModuleDeps): Handlers {
     // REQ-F-066, 067, 072: будь-який ветеринар; адміністратор і клієнт — ні
     async createRecommendation(request, reply) {
       const actor = request.actor;
-      if (actor.type !== 'staff' || actor.role !== 'veterinarian') throw forbidden();
+      if (!isVeterinarian(actor)) throw forbidden();
       const raw = (request.submittedBody ?? request.body) as Record<string, unknown>;
       const petId = raw['petId'];
       const pet = typeof petId === 'string' && isUuid(petId) ? await db.selectFrom('pet').select('id').where('id', '=', petId).executeTakeFirst() : undefined;

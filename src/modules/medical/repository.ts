@@ -3,6 +3,7 @@ import type { Database, MedicalData, MedicalRecordTable, MedicalRecordVersionTab
 import { forbidden, notFound } from '../../shared/errors.ts';
 import { isUuid } from '../../shared/input.ts';
 import type { Actor } from '../../app.ts';
+import { isVeterinarian } from '../access/authorization.ts';
 
 type Db = Kysely<Database>;
 export type RecordRow = Selectable<MedicalRecordTable>;
@@ -17,7 +18,7 @@ export const DESCRIPTION_TYPE = 'огляд і лікування';
  * адміністратор і сторонній клієнт — ні. Перевіряється для кожного запиту.
  */
 export function authorizeMedicalAccess(actor: Actor, pet: PetAccess): void {
-  if (actor.type === 'staff' && actor.role === 'veterinarian') return;
+  if (isVeterinarian(actor)) return;
   if (actor.type === 'client' && pet.current_owner_id === actor.id) return;
   throw forbidden();
 }

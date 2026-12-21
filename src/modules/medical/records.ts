@@ -20,6 +20,7 @@ import {
   viewOf,
 } from './repository.ts';
 import { MAX_FILE_BYTES } from './uploads.ts';
+import { isVeterinarian } from '../access/authorization.ts';
 
 type Db = Kysely<Database>;
 type Actor = import('../../app.ts').Actor;
@@ -39,7 +40,7 @@ const asObject = (value: unknown, path: string): Record<string, unknown> => {
 };
 
 function requireVeterinarian(actor: Actor): { id: string } {
-  if (actor.type !== 'staff' || actor.role !== 'veterinarian') throw forbidden();
+  if (!isVeterinarian(actor)) throw forbidden();
   return actor;
 }
 

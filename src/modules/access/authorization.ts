@@ -22,3 +22,10 @@ export function requireAdministrator(request: FastifyRequest): StaffActor {
   if (actor.role !== 'administrator') throw forbidden();
   return actor;
 }
+
+export type AdministratorActor = StaffActor & { role: 'administrator' };
+export type VeterinarianActor = StaffActor & { role: 'veterinarian' };
+
+/** Єдині предикати ролі: сервер перевіряє її для кожного запиту (REQ-NF-015, REQ-F-018). */
+export const isAdministrator = (actor: Actor): actor is AdministratorActor => actor.type === 'staff' && actor.role === 'administrator';
+export const isVeterinarian = (actor: Actor): actor is VeterinarianActor => actor.type === 'staff' && actor.role === 'veterinarian';

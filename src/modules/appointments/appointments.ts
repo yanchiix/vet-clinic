@@ -1,11 +1,11 @@
 import type { Kysely, Selectable } from 'kysely';
 import { Temporal } from '@js-temporal/polyfill';
-import type { Handlers } from '../../app.ts';
+import type { Actor, Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
 import { isExclusionViolation, isUniqueViolation, type AppointmentTable, type Database } from '../../shared/db.ts';
 import { conflict, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
 import { isUuid } from '../../shared/input.ts';
-import { requireAdministrator } from '../access/authorization.ts';
+import { isAdministrator, isVeterinarian, requireAdministrator } from '../access/authorization.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { requireEventChronology } from './chronology.ts';
 import { loadSchedule } from './schedules.ts';
@@ -61,15 +61,15 @@ export async function findAppointment(db: Db, id: string, lock = false): Promise
 }
 
 /** Прийом бачать власник-клієнт, адміністратор і призначений лікар (REQ-NF-015). */
-function authorizeView(actor: { type: string; id?: string; role?: string }, row: AppointmentRow): void {
-  if (actor.type === 'staff' && (actor.role === 'administrator' || actor.id === row.veterinarian_id)) return;
+function authorizeView(actor: Actor, row: AppointmentRow): void {
+  if (isAdministrator(actor) || (isVeterinarian(actor) && actor.id === row.veterinarian_id)) return;
   if (actor.type === 'client' && actor.id === row.client_id) return;
   throw forbidden();
 }
 
 /** Бронюванням керують лише власник-клієнт і адміністратор; ветеринар — ні (REQ-F-039, REQ-F-043, REQ-F-045). */
-function authorizeBooking(actor: { type: string; id?: string; role?: string }, row: AppointmentRow): void {
-  if (actor.type === 'staff' && actor.role === 'administrator') return;
+function authorizeBooking(actor: Actor, row: AppointmentRow): void {
+  if (isAdministrator(actor)) return;
   if (actor.type === 'client' && actor.id === row.client_id) return;
   throw forbidden();
 }
@@ -112,7 +112,7 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
     // REQ-F-039–042: клієнт для власної тварини або адміністратор для клієнта; повтор — той самий запис
     async createAppointment(request, reply) {
       const actor = request.actor;
-      if (actor.type === 'anonymous' || (actor.type === 'staff' && actor.role !== 'administrator')) throw forbidden();
+      if (actor.type === 'anonymous' || isVeterinarian(actor)) throw forbidden();
       const body = request.body as CreateBody;
       // REQ-F-051: історичний прийом вносить лише адміністратор; такий запит клієнта відхиляється.
       const historical = body.historical === true;
@@ -237,7 +237,7 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       const actor = request.actor;
       const { appointmentId } = request.params as { appointmentId: string };
       const body = request.body as { veterinarianId: string; startsAt: string };
-      if (actor.type === 'anonymous' || (actor.type === 'staff' && actor.role !== 'administrator')) throw forbidden();
+      if (actor.type === 'anonymous' || isVeterinarian(actor)) throw forbidden();
       const now = deps.clock.now();
       try {
         const updated = await deps.db.transaction().execute(async (trx) => {
@@ -275,7 +275,7 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
     async cancelAppointment(request, reply) {
       const actor = request.actor;
       const { appointmentId } = request.params as { appointmentId: string };
-      if (actor.type === 'anonymous' || (actor.type === 'staff' && actor.role !== 'administrator')) throw forbidden();
+      if (actor.type === 'anonymous' || isVeterinarian(actor)) throw forbidden();
       const now = deps.clock.now();
       const updated = await deps.db.transaction().execute(async (trx) => {
         // Блокування рядка: одночасні скасування дають один успіх.
