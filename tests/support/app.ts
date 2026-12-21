@@ -1,0 +1,31 @@
+import { Writable } from 'node:stream';
+import { pino } from 'pino';
+import type { FastifyInstance } from 'fastify';
+import { buildApp, type Handlers } from '../../src/app.ts';
+import { createLogger, type AppLogger } from '../../src/shared/logging.ts';
+import { ManualClock } from './clock.ts';
+import { TEST_LOG_FILE } from './env.ts';
+
+export interface TestApp {
+  app: FastifyInstance;
+  logger: AppLogger;
+  clock: ManualClock;
+  /** Записи журналу цього застосунку (ті самі, що потрапляють у var/log/test.log). */
+  logRecords(): Record<string, any>[];
+}
+
+export async function createTestApp(options: { handlers?: Handlers; clock?: ManualClock } = {}): Promise<TestApp> {
+  const lines: string[] = [];
+  const memory = new Writable({
+    write(chunk, _encoding, done) {
+      lines.push(...String(chunk).split('\n').filter(Boolean));
+      done();
+    },
+  });
+  const file = pino.destination({ dest: TEST_LOG_FILE, sync: true, mkdir: true, append: true });
+  const logger = createLogger({ level: 'info', destination: pino.multistream([{ stream: file }, { stream: memory }]) });
+  const clock = options.clock ?? new ManualClock('2026-12-21T08:00:00Z');
+  const app = await buildApp({ logger, clock, ...(options.handlers ? { handlers: options.handlers } : {}) });
+  await app.ready();
+  return { app, logger, clock, logRecords: () => lines.map((l) => JSON.parse(l)) };
+}

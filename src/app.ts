@@ -1,0 +1,96 @@
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import Fastify, { type FastifyBaseLogger, type FastifyInstance, type RouteHandlerMethod } from 'fastify';
+import openapiGlue from 'fastify-openapi-glue';
+import type { Kysely } from 'kysely';
+import YAML from 'yaml';
+import type { Clock } from './shared/clock.ts';
+import type { Database } from './shared/db.ts';
+import { ApiError } from './shared/errors.ts';
+import { errorHandler, notFoundHandler } from './shared/http-errors.ts';
+import type { AppLogger } from './shared/logging.ts';
+
+export type Handlers = Record<string, RouteHandlerMethod>;
+
+/** Хто виконує дію; для журналу дій і перевірки прав (заповнюється автентифікацією з F01). */
+export type Actor = { type: 'anonymous' } | { type: 'client'; id: string } | { type: 'staff'; id: string; role: 'administrator' | 'veterinarian' };
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    actor: Actor;
+    errorCode: string | undefined;
+  }
+  interface FastifyContextConfig {
+    operationId?: string;
+  }
+}
+
+export interface AppDeps {
+  logger: AppLogger;
+  clock: Clock;
+  db?: Kysely<Database>;
+  /** Обробники операцій за operationId (модулі або тестові підміни). */
+  handlers?: Handlers;
+}
+
+export const CONTRACT_PATH = join(import.meta.dirname, '..', 'api', 'openapi.yaml');
+
+function notImplemented(operationId: string): RouteHandlerMethod {
+  return async () => {
+    throw new ApiError(501, 'not_implemented', `Операцію ${operationId} ще не реалізовано.`);
+  };
+}
+
+/** До F01 жоден токен не приймається: захищені операції закриті (fail closed). */
+async function denyAll(): Promise<void> {
+  throw new ApiError(401, 'unauthorized', 'Потрібен вхід.');
+}
+
+/** Збирає застосунок: маршрути й валідація запитів — з api/openapi.yaml за operationId. */
+export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
+  const specification = YAML.parse(readFileSync(CONTRACT_PATH, 'utf8'));
+  const handlers = deps.handlers ?? {};
+  const app = Fastify({
+    loggerInstance: deps.logger as FastifyBaseLogger,
+    disableRequestLogging: true,
+    genReqId: () => randomUUID(),
+    ajv: { customOptions: { strict: false } },
+    serializerOpts: { ajv: { strict: false } },
+  });
+
+  app.decorateRequest('actor', null as never);
+  app.decorateRequest('errorCode', undefined);
+  app.addHook('onRequest', async (request) => {
+    request.actor = { type: 'anonymous' };
+  });
+  // Журнал дій: один запис на кожен запит, без тіл, заголовків і query-рядків.
+  app.addHook('onResponse', async (request, reply) => {
+    deps.logger.info(
+      {
+        requestId: request.id,
+        operationId: request.routeOptions.config.operationId,
+        method: request.method,
+        route: request.routeOptions.url,
+        statusCode: reply.statusCode,
+        durationMs: Math.round(reply.elapsedTime * 100) / 100,
+        actor: request.actor,
+        errorCode: request.errorCode,
+      },
+      'request',
+    );
+  });
+  app.setErrorHandler(errorHandler);
+  app.setNotFoundHandler(notFoundHandler);
+
+  await app.register(openapiGlue, {
+    specification,
+    // Типи плагіна вимагають повних RouteOptions, хоча method і url він додає сам.
+    operationResolver: ((operationId: string) => ({
+      handler: handlers[operationId] ?? notImplemented(operationId),
+      config: { operationId },
+    })) as never,
+    securityHandlers: { ClientAuth: denyAll, StaffAuth: denyAll },
+  });
+  return app;
+}

@@ -1,0 +1,21 @@
+# Локальна PostgreSQL для розробки й тестів. Пароль задається в .env.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vet_clinic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD у .env}
+      POSTGRES_DB: vet_clinic
+      TZ: UTC
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vet_clinic -d vet_clinic"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db-data:

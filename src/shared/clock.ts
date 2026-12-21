@@ -1,0 +1,13 @@
+import { Temporal } from '@js-temporal/polyfill';
+
+/** Часовий пояс клініки (REQ-NF-003). */
+export const CLINIC_TIME_ZONE = 'Europe/Kyiv';
+
+/** Єдине джерело поточного часу; у тестах підміняється керованим годинником. */
+export interface Clock {
+  now(): Temporal.Instant;
+}
+
+export const systemClock: Clock = {
+  now: () => Temporal.Now.instant(),
+};

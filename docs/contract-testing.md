@@ -13,6 +13,8 @@
 
 Вивід lint і лог Prism не зберігаються в репозиторії: їх відтворюють команди з таблиці.
 
+З 21.12.2026 ці версії інструментів зафіксовано в `package.json`: `npm run lint:api`, `npm run mock:api`, `npm run contract:smoke`. Регресія 21.12.2026 після TEST-INFRA (контракт не змінювався): VALID, 0 errors, 56 warnings; smoke 90 PASS, 0 FAIL; порушень схем у відповідях mock — 0.
+
 Обсяг контракту: **49 paths, 75 operations, 75 schemas**; `DELETE` є в 10 сутностях (див. [ADD-002, розділ 6.4](../spec/SRS_Vet_Clinic_v0.1_addendum_002.md#64-підсумкова-матриця-crud)).
 
 ## Як smoke-тест забезпечує відповідність YAML
