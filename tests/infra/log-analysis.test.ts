@@ -26,6 +26,30 @@ describe('TEST-INFRA аналіз журналу', () => {
     expect(analyzeLog(text).findings.map((f) => f.kind)).toEqual(['phone', 'bearer-token']);
   });
 
+  it('REQ-NF-014: виявляє номер телефону в будь-якому записі — з +, %2B і без префікса', () => {
+    const phones = [
+      line({ level: 'info', msg: '+380671234567' }),
+      line({ level: 'info', msg: 'request', phone: '380671234567' }),
+      line({ level: 'info', msg: 'номер 380671234567 у тексті' }),
+      line({ level: 'info', msg: 'request', url: '/auth/client-sessions?phone=%2B380671234567' }),
+      line({ level: 'info', msg: 'request', note: 'tel-+380671234567' }),
+      line({ level: 'info', msg: 'request', note: 'id:380671234567;' }),
+    ];
+    const findings = analyzeLog(phones.join('\n')).findings;
+    expect(findings.map((f) => [f.line, f.kind])).toEqual(phones.map((_, i) => [i + 1, 'phone']));
+  });
+
+  it('REQ-NF-014: фрагмент UUID чи шістнадцяткового значення не вважається номером телефону', () => {
+    const text = [
+      // requestId із фактичного прогону: остання група UUID — «380» і дев’ять цифр.
+      line({ level: 'info', msg: 'request', requestId: 'd2644136-8da4-4b95-af82-380642861346', statusCode: 204 }),
+      line({ level: 'info', msg: 'request', actor: { type: 'client', id: '00000000-0000-4000-8000-380671234567' } }),
+      line({ level: 'info', msg: 'request', hash: 'ab380671234567cd', digest: 'f0380671234567' }),
+      line({ level: 'info', msg: 'request', durationMs: 12.380671234567 }),
+    ].join('\n');
+    expect(analyzeLog(text).findings).toEqual([]);
+  });
+
   it('виявляє незамасковане чутливе поле, але приймає замасковане', () => {
     const text = [
       line({ level: 'info', msg: 'a', body: { password: 'x' } }),
