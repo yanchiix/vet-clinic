@@ -5,6 +5,7 @@ import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, t
 import openapiGlue from 'fastify-openapi-glue';
 import type { Kysely } from 'kysely';
 import YAML from 'yaml';
+import type { SmsGateway } from './integrations/ports.ts';
 import type { Clock } from './shared/clock.ts';
 import type { Database } from './shared/db.ts';
 import { ApiError, unauthorized } from './shared/errors.ts';
@@ -33,6 +34,12 @@ export interface AppDeps {
   logger: AppLogger;
   clock: Clock;
   db?: Kysely<Database>;
+  /** SMS-шлюз і секрет HMAC для кодів (DEP-005); граничне очікування — REQ-NF-006. */
+  sms?: SmsGateway;
+  smsCodeSecret?: string;
+  smsTimeoutMs?: number;
+  /** Джерело шестизначних SMS-кодів (REQ-F-006); у тестах — детерміноване. */
+  smsCodes?: () => string;
   /** Обробники операцій за operationId (модулі або тестові підміни). */
   handlers?: Handlers;
 }
