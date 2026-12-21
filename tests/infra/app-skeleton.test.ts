@@ -23,7 +23,7 @@ describe('TEST-INFRA каркас застосунку', () => {
     const missing = contractOperations().filter(
       (op) => !t.app.hasRoute({ method: op.method as 'GET', url: op.path.replace(/\{(\w+)\}/g, ':$1') }),
     );
-    expect(contractOperations()).toHaveLength(75);
+    expect(contractOperations()).toHaveLength(77);
     expect(missing.map((op) => `${op.method} ${op.path}`)).toEqual([]);
   });
 

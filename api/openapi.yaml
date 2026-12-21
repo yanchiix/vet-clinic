@@ -1,13 +1,15 @@
 openapi: 3.0.3
 info:
   title: Veterinary Clinic API
-  version: 0.2.1
+  version: 0.3.0
   description: >-
-    API-first contract based on approved SRS v0.1, ADD-001 and ADD-002. This specification
+    API-first contract based on approved SRS v0.1, ADD-001, ADD-002 and ADD-003. This specification
     models only approved behavior; unresolved OPEN/DEP decisions are not filled in.
     ADD-002 adds full CRUD for domain entities: physical deletion only for records
     created by mistake and without history, annulment for referrals, and refusal (409)
     for medical records, which are marked as erroneous instead (REQ-F-060).
+    ADD-003 adds an irreversible merge of duplicate client profiles: the duplicate is archived
+    (never deleted), its pets and appointments move to the kept profile, and its phone stays reserved.
 servers:
   - url: https://api.example.invalid
 tags:
@@ -274,7 +276,7 @@ paths:
       tags: [Клієнти]
       operationId: getClientProfile
       summary: Отримати профіль клієнта
-      description: Доступ надається відповідно до прав клієнта або працівника; медичні дані сюди не включаються. Подання профілю містить перелік пов’язаних карток тварин.
+      description: Доступ надається відповідно до прав клієнта або працівника; медичні дані сюди не включаються. Подання профілю містить перелік пов’язаних карток тварин. Архівний профіль (після об’єднання, REQ-F-089) повертається лише адміністратору з mergedInto; для ветеринара — 404.
       x-requirement-ids: [REQ-F-001, REQ-F-011, REQ-F-034]
       security: [{ClientAuth: []}, {StaffAuth: []}]
       responses:
@@ -326,6 +328,74 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/DeletionBlocked'}
+        default: {$ref: '#/components/responses/UnexpectedError'}
+  /clients/{clientId}/merge-preview:
+    parameters:
+      - {$ref: '#/components/parameters/ClientId'}
+    get:
+      tags: [Клієнти]
+      operationId: previewClientMerge
+      summary: Переглянути наслідки об’єднання профілів
+      description: >-
+        Лише адміністратор. clientId — залишуваний профіль, duplicateClientId — профіль-дубль.
+        Дані не змінюються й слід не створюється. Відповідь містить лише організаційні дані
+        (REQ-F-054, REQ-F-064): діагнозів, описів і результатів немає. Блокувальні конфлікти
+        та застереження передаються в тілі 200, щоб інтерфейс міг їх показати.
+        previewDigest — відбиток показаного стану для підтвердження в mergeClientProfiles.
+      x-requirement-ids: [REQ-F-088, REQ-F-090]
+      security: [{StaffAuth: []}]
+      parameters:
+        - name: duplicateClientId
+          in: query
+          required: true
+          schema: {type: string}
+          description: Ідентифікатор профілю-дубля.
+      responses:
+        '200':
+          description: Наслідки об’єднання
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClientMergePreview'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        default: {$ref: '#/components/responses/UnexpectedError'}
+  /clients/{clientId}/merges:
+    parameters:
+      - {$ref: '#/components/parameters/ClientId'}
+    post:
+      tags: [Клієнти]
+      operationId: mergeClientProfiles
+      summary: Об’єднати профіль-дубль із залишуваним профілем
+      description: >-
+        Лише адміністратор; операція незворотна. clientId — залишуваний профіль. Усі картки тварин
+        і прийоми профілю-дубля переходять до залишуваного профілю в одній транзакції; медичні записи,
+        рекомендації, направлення й історія статусів не змінюються. Профіль-дубль архівується
+        (mergedInto), його номер лишається зарезервованим, сеанси, посилання й SMS-коди анулюються.
+        Потрібні причина, результат перевірки документа при особистому зверненні, підтвердження
+        незворотності та previewDigest. При documentCheckResult = negative об’єднання не виконується
+        (409 identity_not_confirmed), зберігається лише запис про результат. Якщо стан змінився
+        після перегляду, повертається 409 merge_preview_stale. Паралельні й перехресні об’єднання
+        завершуються рівно одним успіхом. Повтор із тим самим idempotencyKey повертає збережений результат.
+      x-requirement-ids: [REQ-F-087, REQ-F-088, REQ-F-089]
+      security: [{StaffAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClientMergeInput'}
+      responses:
+        '200':
+          description: Профілі об’єднано (або повернуто збережений результат повтору)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClientMergeResult'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/MergeConflict'}
         default: {$ref: '#/components/responses/UnexpectedError'}
   /clients/{clientId}/invitations:
     parameters:
@@ -609,7 +679,7 @@ paths:
       tags: [Клієнти]
       operationId: searchClients
       summary: Шукати клієнтів
-      description: Пошук за повним нормалізованим телефоном або частиною імені чи прізвища без урахування регістру.
+      description: Пошук за повним нормалізованим телефоном або частиною імені чи прізвища без урахування регістру. Архівний профіль (REQ-F-089) повертається лише адміністратору й лише за повним номером, з mergedInto.
       x-requirement-ids: [REQ-F-034]
       security: [{StaffAuth: []}]
       parameters:
@@ -1796,6 +1866,15 @@ components:
           schema: {$ref: '#/components/schemas/ApiError'}
           examples:
             hasHistory: {value: {code: deletion_blocked, message: 'Запис має історію і не може бути видалений.', details: {blockingRelations: [pets, appointments]}}}
+    MergeConflict:
+      description: Об’єднання не виконано, дані не змінено (крім запису про негативну перевірку документа)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            stale: {value: {code: merge_preview_stale, message: Стан профілів змінився після перегляду. Перегляньте наслідки ще раз.}}
+            blocked: {value: {code: merge_profile_archived, message: Профіль уже архівовано., details: {conflicts: [{code: merge_profile_archived, message: Профіль уже архівовано.}]}}}
+            identity: {value: {code: identity_not_confirmed, message: Особу не підтверджено.}}
     RateLimited:
       description: Тимчасове блокування входу після повторних помилок
       content:
@@ -1940,10 +2019,96 @@ components:
         lastName: {type: string}
         phone: {type: string}
         email: {type: string, format: email, nullable: true}
+        mergedInto:
+          type: string
+          nullable: true
+          description: Ідентифікатор залишуваного профілю, якщо цей профіль архівовано після об’єднання (REQ-F-089).
         pets:
           type: array
           description: Пов’язані картки, доступні цьому запитувачу за REQ-F-034.
           items: {$ref: '#/components/schemas/PetSummary'}
+    ClientMergeInput:
+      type: object
+      required: [duplicateClientId, reason, documentCheckResult, confirmIrreversible, previewDigest, idempotencyKey]
+      additionalProperties: false
+      properties:
+        duplicateClientId: {type: string, description: 'Профіль-дубль, який буде архівовано.'}
+        reason: {type: string, minLength: 1, maxLength: 500}
+        documentCheckResult:
+          type: string
+          enum: [positive, negative]
+          description: Результат перевірки документа при особистому зверненні (REQ-F-009); копія й реквізити не зберігаються.
+        confirmIrreversible:
+          type: boolean
+          enum: [true]
+          description: Явне підтвердження незворотної операції.
+        previewDigest: {type: string, minLength: 1, description: Відбиток стану з previewClientMerge.}
+        idempotencyKey: {type: string, minLength: 1, description: Ідентифікує повтор тієї самої спроби за REQ-F-042.}
+    ClientMergeResult:
+      type: object
+      required: [keptClientId, duplicateClientId, mergedAt, movedPets, movedAppointments]
+      properties:
+        keptClientId: {type: string}
+        duplicateClientId: {type: string}
+        mergedAt: {type: string, format: date-time}
+        movedPets: {type: integer, minimum: 0}
+        movedAppointments: {type: integer, minimum: 0}
+    MergePartyPreview:
+      type: object
+      required: [id, firstName, lastName, phone, hasPassword, archived]
+      properties:
+        id: {type: string}
+        firstName: {type: string}
+        lastName: {type: string}
+        phone: {type: string}
+        hasPassword: {type: boolean}
+        archived: {type: boolean}
+    MergeIssue:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: >-
+            Конфлікти (блокують): merge_same_profile, merge_profile_archived, merge_access_recovery_open.
+            Застереження (не блокують): kept_without_access, possible_duplicate_pets, waiting_list_with_appointment.
+        message: {type: string}
+    MergeWaitingListItem:
+      type: object
+      required: [recommendationId, petId, petName, hasLinkedAppointment]
+      description: Організаційні поля рекомендації за REQ-F-064; діагнозів і лікування немає.
+      properties:
+        recommendationId: {type: string}
+        petId: {type: string}
+        petName: {type: string}
+        recommendedDate: {type: string, format: date, nullable: true}
+        relativeDays: {type: integer, nullable: true}
+        bookingGuidance: {type: string, nullable: true}
+        hasLinkedAppointment: {type: boolean}
+    ClientMergePreview:
+      type: object
+      required: [keptClient, duplicateClient, pets, appointmentsByStatus, waitingListItems, conflicts, warnings, previewDigest]
+      properties:
+        keptClient: {$ref: '#/components/schemas/MergePartyPreview'}
+        duplicateClient: {$ref: '#/components/schemas/MergePartyPreview'}
+        pets:
+          type: array
+          description: Картки профілю-дубля, які переходять.
+          items: {$ref: '#/components/schemas/PetSummary'}
+        appointmentsByStatus:
+          type: object
+          description: Кількість прийомів профілю-дубля за статусами, що переходять.
+          additionalProperties: {type: integer, minimum: 0}
+        waitingListItems:
+          type: array
+          items: {$ref: '#/components/schemas/MergeWaitingListItem'}
+        conflicts:
+          type: array
+          items: {$ref: '#/components/schemas/MergeIssue'}
+        warnings:
+          type: array
+          items: {$ref: '#/components/schemas/MergeIssue'}
+        previewDigest: {type: string}
     PetSummary:
       type: object
       required: [id, name, species]
@@ -2042,6 +2207,10 @@ components:
               firstName: {type: string}
               lastName: {type: string}
               phone: {type: string}
+              mergedInto:
+                type: string
+                nullable: true
+                description: Лише для архівного профілю в пошуку адміністратора за повним номером (REQ-F-089).
     PetCreate:
       type: object
       required: [name, species, sex]

@@ -37,6 +37,18 @@ $cases = @(
     @{ Type='N'; Name='Clients: delete without bearer'; Method='DELETE'; Path="/clients/client-1?$R"; Expected=401 },
     @{ Type='N'; Name='Clients: delete by non-admin'; Method='DELETE'; Path="/clients/client-1?$R"; Token=$true; PreferCode=403; Expected=403 },
     @{ Type='N'; Name='Clients: delete profile with history'; Method='DELETE'; Path="/clients/client-1?$R"; Token=$true; PreferCode=409; Expected=409 },
+    # --- Client merge (REQ-F-087, REQ-F-088, REQ-F-089; ADD-003) ---
+    @{ Type='P'; Name='Client merge: preview'; Method='GET'; Path='/clients/client-1/merge-preview?duplicateClientId=client-2'; Token=$true; Expected=200 },
+    @{ Type='N'; Name='Client merge: preview without duplicate id'; Method='GET'; Path='/clients/client-1/merge-preview'; Token=$true; Expected=400 },
+    @{ Type='N'; Name='Client merge: preview without bearer'; Method='GET'; Path='/clients/client-1/merge-preview?duplicateClientId=client-2'; Expected=401 },
+    @{ Type='N'; Name='Client merge: preview by non-admin'; Method='GET'; Path='/clients/client-1/merge-preview?duplicateClientId=client-2'; Token=$true; PreferCode=403; Expected=403 },
+    @{ Type='N'; Name='Client merge: preview unknown profile'; Method='GET'; Path='/clients/unknown/merge-preview?duplicateClientId=client-2'; Token=$true; PreferCode=404; Expected=404 },
+    @{ Type='P'; Name='Client merge: merge profiles'; Method='POST'; Path='/clients/client-1/merges'; Token=$true; Body='{"duplicateClientId":"client-2","reason":"duplicate-profile","documentCheckResult":"positive","confirmIrreversible":true,"previewDigest":"digest-1","idempotencyKey":"merge-key-1"}'; Expected=200 },
+    @{ Type='N'; Name='Client merge: invalid body'; Method='POST'; Path='/clients/client-1/merges'; Token=$true; Body='{}'; Expected=400 },
+    @{ Type='N'; Name='Client merge: without bearer'; Method='POST'; Path='/clients/client-1/merges'; Body='{"duplicateClientId":"client-2","reason":"duplicate-profile","documentCheckResult":"positive","confirmIrreversible":true,"previewDigest":"digest-1","idempotencyKey":"merge-key-1"}'; Expected=401 },
+    @{ Type='N'; Name='Client merge: by non-admin'; Method='POST'; Path='/clients/client-1/merges'; Token=$true; Body='{"duplicateClientId":"client-2","reason":"duplicate-profile","documentCheckResult":"positive","confirmIrreversible":true,"previewDigest":"digest-1","idempotencyKey":"merge-key-1"}'; PreferCode=403; Expected=403 },
+    @{ Type='N'; Name='Client merge: unknown profile'; Method='POST'; Path='/clients/unknown/merges'; Token=$true; Body='{"duplicateClientId":"client-2","reason":"duplicate-profile","documentCheckResult":"positive","confirmIrreversible":true,"previewDigest":"digest-1","idempotencyKey":"merge-key-1"}'; PreferCode=404; Expected=404 },
+    @{ Type='N'; Name='Client merge: stale preview or blocking conflict'; Method='POST'; Path='/clients/client-1/merges'; Token=$true; Body='{"duplicateClientId":"client-2","reason":"duplicate-profile","documentCheckResult":"positive","confirmIrreversible":true,"previewDigest":"digest-1","idempotencyKey":"merge-key-1"}'; PreferCode=409; Expected=409 },
 
     # --- Staff accounts (REQ-F-012, REQ-F-015, REQ-F-077, REQ-F-078) ---
     @{ Type='P'; Name='Staff: list'; Method='GET'; Path='/staff-accounts'; Token=$true; Expected=200 },
