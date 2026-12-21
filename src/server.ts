@@ -16,6 +16,9 @@ const logger = createLogger({
     { stream: pino.destination({ dest: config.logFile, mkdir: true, append: true }) },
   ]),
 });
+// Резервування (F09): адаптери окремого сховища й пошти ще не підключено (DEP-002/003). Задане налаштування
+// не ігнорується мовчки — запуск без резервування за налаштованого сховища був би хибним спокоєм.
+if (config.backup) throw new Error('BACKUP_DIR задано, але адаптери резервування ще не підключено (очікують погодження DEP-002/003).');
 const db = createDb(config.databaseUrl);
 // SMS-адаптер підключається після DEP-002; до того надсилання відхиляється (REQ-F-073).
 const app = await buildApp({ logger, clock: systemClock, db, smsCodeSecret: config.smsCodeSecret, files: createLocalFileStorage(config.filesDir) });

@@ -7,6 +7,8 @@ export interface AppConfig {
   logFile: string;
   /** Каталог локального сховища вкладень (поза репозиторієм). */
   filesDir: string;
+  /** Резервування (F09): задане лише за налаштованого окремого сховища й адреси відповідальної особи. */
+  backup?: { dir: string; alertEmail: string };
 }
 
 function required(env: Record<string, string | undefined>, name: string): string {
@@ -21,6 +23,12 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   if (Buffer.byteLength(smsCodeSecret) < 32) throw new Error('SMS_CODE_SECRET має містити щонайменше 32 байти');
   const port = Number(env['PORT'] ?? 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT має бути цілим числом 1–65535');
+  const backupDir = env['BACKUP_DIR'];
+  const alertEmail = env['BACKUP_ALERT_EMAIL'];
+  if (backupDir && !(alertEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alertEmail))) {
+    throw new Error('BACKUP_ALERT_EMAIL має бути коректною адресою, якщо задано BACKUP_DIR');
+  }
+  if (!backupDir && alertEmail) throw new Error('BACKUP_ALERT_EMAIL без BACKUP_DIR: задайте BACKUP_DIR або приберіть адресу');
   return {
     databaseUrl: required(env, 'DATABASE_URL'),
     smsCodeSecret,
@@ -29,5 +37,6 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     logLevel: env['LOG_LEVEL'] ?? 'info',
     logFile: env['LOG_FILE'] ?? 'var/log/app.log',
     filesDir: env['FILES_DIR'] ?? 'var/files',
+    ...(backupDir && alertEmail ? { backup: { dir: backupDir, alertEmail } } : {}),
   };
 }
