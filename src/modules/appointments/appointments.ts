@@ -255,11 +255,13 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       const now = deps.clock.now();
       await deps.db.transaction().execute(async (trx) => {
         const row = await findAppointment(trx, appointmentId, true);
-        // Медичний запис, історія статусів і рекомендація — з F05, F06, F08.
+        const record = await trx.selectFrom('medical_record').select('id').where('appointment_id', '=', row.id).limit(1).executeTakeFirst();
+        // Історія статусів і рекомендація — з F06, F08.
         const blocking = [
           ...(row.created_by_type === 'client' ? ['created_by_client'] : []),
           ...(row.status !== 'Підтверджено' ? ['status'] : []),
           ...(row.starts_at.getTime() <= now.epochMilliseconds ? ['started'] : []),
+          ...(record ? ['medical_record'] : []),
         ];
         if (blocking.length > 0) throw deletionBlocked(blocking);
         await trx

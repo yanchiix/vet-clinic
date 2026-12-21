@@ -5,6 +5,8 @@ export interface AppConfig {
   port: number;
   logLevel: string;
   logFile: string;
+  /** Каталог локального сховища вкладень (поза репозиторієм). */
+  filesDir: string;
 }
 
 function required(env: Record<string, string | undefined>, name: string): string {
@@ -26,5 +28,6 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     port,
     logLevel: env['LOG_LEVEL'] ?? 'info',
     logFile: env['LOG_FILE'] ?? 'var/log/app.log',
+    filesDir: env['FILES_DIR'] ?? 'var/files',
   };
 }

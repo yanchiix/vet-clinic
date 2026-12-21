@@ -10,6 +10,7 @@ import { createRegistrationHandlers } from './clients/registration.ts';
 import { createAppointmentHandlers } from './appointments/appointments.ts';
 import { createScheduleHandlers } from './appointments/schedules.ts';
 import type { ModuleDeps } from './deps.ts';
+import { createMedicalRecordHandlers } from './medical/records.ts';
 import { createPetCardHandlers } from './pets/cards.ts';
 import { createProposalHandlers } from './pets/proposals.ts';
 import { createPetSearchHandlers } from './pets/search.ts';
@@ -42,6 +43,7 @@ export function createModules(deps: ModuleDeps): Modules {
       ...createPetSearchHandlers(deps),
       ...createScheduleHandlers(deps),
       ...createAppointmentHandlers(deps),
+      ...createMedicalRecordHandlers(deps),
     },
     securityHandlers: createAuthHandlers(deps),
   };

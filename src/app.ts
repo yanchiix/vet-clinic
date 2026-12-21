@@ -5,13 +5,14 @@ import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, t
 import openapiGlue from 'fastify-openapi-glue';
 import type { Kysely } from 'kysely';
 import YAML from 'yaml';
-import { unavailableSmsGateway, type SmsGateway } from './integrations/ports.ts';
+import { unavailableFileStorage, unavailableSmsGateway, type FileStorage, type SmsGateway } from './integrations/ports.ts';
 import type { Clock } from './shared/clock.ts';
 import type { Database } from './shared/db.ts';
 import { ApiError, unauthorized } from './shared/errors.ts';
 import { errorHandler, notFoundHandler } from './shared/http-errors.ts';
 import type { AppLogger } from './shared/logging.ts';
 import { createModules } from './modules/index.ts';
+import { registerUploads, type Upload } from './modules/medical/uploads.ts';
 
 export type Handlers = Record<string, RouteHandlerMethod>;
 
@@ -26,6 +27,8 @@ declare module 'fastify' {
     errorCode: string | undefined;
     /** Тіло запиту до приведення типів схемою (рядок «2020» не є числом); не журналюється. */
     submittedBody: unknown;
+    /** Файли й частини multipart-запиту (F05); розбираються до перевірки схеми. */
+    upload: Upload | undefined;
   }
   interface FastifyContextConfig {
     operationId?: string;
@@ -42,6 +45,8 @@ export interface AppDeps {
   smsTimeoutMs?: number;
   /** Джерело шестизначних SMS-кодів (REQ-F-006); у тестах — детерміноване. */
   smsCodes?: () => string;
+  /** Сховище файлів вкладень (F05); без нього збереження вкладень завершується помилкою. */
+  files?: FileStorage;
   /** Обробники операцій за operationId (модулі або тестові підміни). */
   handlers?: Handlers;
 }
@@ -78,7 +83,7 @@ function smsDeps(deps: AppDeps) {
 /** Збирає застосунок: маршрути й валідація запитів — з api/openapi.yaml за operationId. */
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const specification = YAML.parse(readFileSync(CONTRACT_PATH, 'utf8'));
-  const modules = deps.db ? createModules({ db: deps.db, clock: deps.clock, sms: smsDeps(deps) }) : undefined;
+  const modules = deps.db ? createModules({ db: deps.db, clock: deps.clock, sms: smsDeps(deps), files: deps.files ?? unavailableFileStorage }) : undefined;
   const handlers = { ...modules?.handlers, ...deps.handlers };
   const app = Fastify({
     loggerInstance: deps.logger as FastifyBaseLogger,
@@ -93,6 +98,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorateRequest('sessionId', undefined);
   app.decorateRequest('errorCode', undefined);
   app.decorateRequest('submittedBody', undefined);
+  app.decorateRequest('upload', undefined);
+  // Розбір multipart іде першим: далі hook submittedBody і перевірка схеми бачать уже сформоване тіло.
+  await registerUploads(app);
   app.addHook('preValidation', async (request) => {
     if (request.body !== null && typeof request.body === 'object') request.submittedBody = structuredClone(request.body);
   });

@@ -20,3 +20,22 @@ export interface Mailer {
 export const unavailableSmsGateway: SmsGateway = {
   send: async () => ({ status: 'rejected' }),
 };
+
+/**
+ * Сховище файлів вкладень (F05). Ключ — ідентифікатор, який видає сервер (UUID); ім’я файла
+ * від користувача до сховища не потрапляє.
+ */
+export interface FileStorage {
+  put(key: string, data: Buffer): Promise<void>;
+  get(key: string): Promise<Buffer | undefined>;
+  remove(key: string): Promise<void>;
+}
+
+/** Сховище не налаштоване: збереження вкладень завершується помилкою, а не тихою втратою файла. */
+export const unavailableFileStorage: FileStorage = {
+  put: async () => {
+    throw new Error('Сховище файлів не налаштовано');
+  },
+  get: async () => undefined,
+  remove: async () => {},
+};

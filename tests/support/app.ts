@@ -35,10 +35,8 @@ export async function createTestApp(
   const logger = createLogger({ level: 'info', destination: pino.multistream([{ stream: file }, { stream: memory }]) });
   const clock = options.clock ?? new ManualClock('2026-12-21T08:00:00Z');
   const sms = new FakeSmsGateway();
-  // Порт сховища файлів з’явиться в AppDeps разом із F05; spread не підпадає під перевірку зайвих полів.
-  const portsUnderTest = options.files ? { files: options.files } : {};
   const app = await buildApp({
-    ...portsUnderTest,
+    ...(options.files ? { files: options.files } : {}),
     logger,
     clock,
     sms,

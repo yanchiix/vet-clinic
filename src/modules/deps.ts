@@ -1,5 +1,5 @@
 import type { Kysely } from 'kysely';
-import type { SmsGateway } from '../integrations/ports.ts';
+import type { FileStorage, SmsGateway } from '../integrations/ports.ts';
 import type { Clock } from '../shared/clock.ts';
 import type { Database } from '../shared/db.ts';
 
@@ -17,4 +17,5 @@ export interface ModuleDeps {
   db: Kysely<Database>;
   clock: Clock;
   sms: SmsDeps;
+  files: FileStorage;
 }

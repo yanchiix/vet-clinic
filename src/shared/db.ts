@@ -176,6 +176,57 @@ export interface AppointmentTable {
   created_at: Timestamp;
 }
 
+export type MedicalRecordType = 'огляд і лікування' | 'аналіз' | 'обстеження' | 'щеплення' | 'обробка' | 'історична процедура';
+
+/** Вміст версії медичного запису (`recordData`); відсутній ключ — поле не застосовується. */
+export interface MedicalData {
+  recordType?: Exclude<MedicalRecordType, 'огляд і лікування'>;
+  name?: string | null;
+  performedDate?: string | null;
+  conclusion?: string;
+  source?: string | null;
+  productName?: string | null;
+  reasonForVisit?: string;
+  examinationResults?: string;
+  diagnosis?: string;
+  treatment?: string;
+  diet?: string;
+}
+
+export interface MedicalRecordTable {
+  id: Generated<string>;
+  pet_id: string;
+  appointment_id: string | null;
+  author_id: string;
+  record_type: MedicalRecordType;
+  created_at: Timestamp;
+}
+
+export interface MedicalRecordVersionTable {
+  id: Generated<string>;
+  record_id: string;
+  seq: number;
+  reason: string;
+  erroneous: boolean;
+  data: ColumnType<MedicalData, string, string>;
+  created_at: Timestamp;
+}
+
+export interface MedicalAttachmentTable {
+  id: Generated<string>;
+  record_id: string;
+  storage_key: string;
+  content_type: 'application/pdf' | 'image/jpeg' | 'image/png';
+  size_bytes: number;
+  created_at: Timestamp;
+}
+
+export interface MedicalVersionAttachmentTable {
+  version_id: string;
+  attachment_id: string;
+  position: number;
+}
+
 /** Схема БД; таблиці додаються міграціями разом із функціональними пакетами. */
 export interface Database {
   client_access_recovery: ClientAccessRecoveryTable;
@@ -193,6 +244,10 @@ export interface Database {
   pet_change_proposal: PetChangeProposalTable;
   staff_schedule: StaffScheduleTable;
   appointment: AppointmentTable;
+  medical_record: MedicalRecordTable;
+  medical_record_version: MedicalRecordVersionTable;
+  medical_attachment: MedicalAttachmentTable;
+  medical_version_attachment: MedicalVersionAttachmentTable;
 }
 
 /** Порушення унікального обмеження PostgreSQL (унікальність забезпечує БД, а не лише код). */

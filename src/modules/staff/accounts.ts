@@ -130,12 +130,14 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
         if (!target) throw notFound();
         const schedule = await trx.selectFrom('staff_schedule').select('staff_id').where('staff_id', '=', staffId).limit(1).executeTakeFirst();
         const appointment = await trx.selectFrom('appointment').select('id').where('veterinarian_id', '=', staffId).limit(1).executeTakeFirst();
-        // Медичні записи, рекомендації й направлення — з F05–F06.
+        const record = await trx.selectFrom('medical_record').select('id').where('author_id', '=', staffId).limit(1).executeTakeFirst();
+        // Рекомендації й направлення — з F06.
         const blocking = [
           ...(staffId === actor.id ? ['self'] : []),
           ...(target.password_hash !== null ? ['password'] : []),
           ...(schedule ? ['schedule'] : []),
           ...(appointment ? ['appointments'] : []),
+          ...(record ? ['medical_records'] : []),
         ];
         if (blocking.length > 0) throw deletionBlocked(blocking);
         await trx
