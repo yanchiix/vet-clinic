@@ -93,6 +93,7 @@ test.describe('доступність дій на мобільних екран�
       await admin.getByRole('link', { name: 'Новий запис' }).click();
       await expectReachable(admin, 'адміністратор: новий запис');
       await admin.getByRole('link', { name: 'Розклад' }).click();
+      await admin.getByRole('heading', { name: 'Розклад', level: 1 }).waitFor();
       await admin.getByLabel('Ветеринар').waitFor();
       await expectReachable(admin, 'адміністратор: розклад');
       await adminContext.close();
