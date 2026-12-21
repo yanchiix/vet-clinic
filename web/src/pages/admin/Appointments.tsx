@@ -13,6 +13,7 @@ import { normalizePhone } from '../../lib/phone.ts';
 import { formatKyivTime, kyivDayBounds, kyivLocalToInstant, todayInKyiv } from '../../lib/time.ts';
 import { errorText, useResource } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 /** Прийоми обраної доби (без медичного змісту, REQ-F-064). */
 export function AdminAppointments() {
@@ -93,8 +94,7 @@ export function AdminAppointmentForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [created, setCreated] = useState<Appointment>();
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
   const keyRef = useRef<{ id: string; key: string } | undefined>(undefined);
 
   async function findClient() {
@@ -111,7 +111,7 @@ export function AdminAppointmentForm() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busyRef.current) return;
+    if (isRunning()) return;
     const next: Record<string, string> = {};
     if (clientId === '') next['client'] = 'Оберіть клієнта.';
     if (petId === '') next['pet'] = 'Оберіть тварину.';
@@ -134,16 +134,14 @@ export function AdminAppointmentForm() {
     if (Object.keys(next).length > 0 || !startsAt) return;
     const id = [clientId, petId, vetId, startsAt, historical].join('|');
     if (keyRef.current?.id !== id) keyRef.current = { id, key: newKey() };
-    busyRef.current = true;
-    setBusy(true);
+    begin();
     setFormError(undefined);
     try {
       setCreated(await api.call<Appointment>('createAppointment', { body: { clientId, petId, veterinarianId: vetId, startsAt, ...(historical ? { historical: true } : {}), idempotencyKey: keyRef.current.key } }));
     } catch (e) {
       setFormError(errorText(e));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

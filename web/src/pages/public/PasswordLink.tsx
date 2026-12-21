@@ -1,5 +1,5 @@
 import { AuthAside } from '../../components/layout/AuthAside.tsx';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
 import { Alert } from '../../components/ui/Alert.tsx';
@@ -8,6 +8,7 @@ import { Field } from '../../components/ui/Field.tsx';
 import { PASSWORD_MAX, PASSWORD_MIN, validatePassword } from '../../lib/password.ts';
 import { errorText } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 /**
  * Установлення пароля за одноразовим посиланням (REQ-F-004, REQ-F-014).
@@ -23,8 +24,7 @@ export function PasswordLink({ kind }: { kind: 'client' | 'staff' }) {
   const [error, setError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
   useTitle('Встановлення пароля');
 
   useEffect(() => {
@@ -33,20 +33,18 @@ export function PasswordLink({ kind }: { kind: 'client' | 'staff' }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busyRef.current) return;
+    if (isRunning()) return;
     if (!validatePassword(password).ok) return setError(`Пароль має містити від ${PASSWORD_MIN} до ${PASSWORD_MAX} символів.`);
     setError(undefined);
     setFormError(undefined);
-    busyRef.current = true;
-    setBusy(true);
+    begin();
     try {
       await api.call(kind === 'client' ? 'setClientPasswordFromInvitation' : 'setStaffPasswordFromLink', { body: { token, password }, public: true });
       setDone(true);
     } catch (e) {
       setFormError(errorText(e));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

@@ -1,5 +1,5 @@
 import { AuthAside } from '../../components/layout/AuthAside.tsx';
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/errors.ts';
 import { messageFor } from '../../api/messages.ts';
@@ -11,6 +11,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { normalizePhone } from '../../lib/phone.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 type Kind = 'client' | 'staff';
 
@@ -23,14 +24,13 @@ export function Login({ kind }: { kind: Kind }) {
   const [identityError, setIdentityError] = useState<string>();
   const [passwordError, setPasswordError] = useState<string>();
   const [formError, setFormError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const submitting = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
   const staff = kind === 'staff';
   useTitle(staff ? 'Вхід для працівників' : 'Вхід');
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (isRunning()) return;
     setFormError(undefined);
     let phone: string | undefined;
     let valid = true;
@@ -52,8 +52,7 @@ export function Login({ kind }: { kind: Kind }) {
     } else setPasswordError(undefined);
     if (!valid) return;
 
-    submitting.current = true;
-    setBusy(true);
+    begin();
     try {
       const body = staff ? { login: identity.trim(), password } : { phone, password };
       const created = await api.call<{ accessToken: string }>(staff ? 'createStaffSession' : 'createClientSession', { body, public: true });
@@ -63,8 +62,7 @@ export function Login({ kind }: { kind: Kind }) {
       navigate(homePathFor(current.role), { replace: true });
     } catch (error) {
       setFormError(error instanceof ApiError && error.status === 401 ? `Невірний ${staff ? 'логін' : 'телефон'} або пароль.` : error instanceof ApiError ? messageFor(error) : messageFor({ status: 0, code: 'unexpected_error' }));
-      submitting.current = false;
-      setBusy(false);
+      end();
     }
   }
 

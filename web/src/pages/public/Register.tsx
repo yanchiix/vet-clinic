@@ -1,5 +1,5 @@
 import { AuthAside } from '../../components/layout/AuthAside.tsx';
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
 import { Alert } from '../../components/ui/Alert.tsx';
@@ -9,6 +9,7 @@ import { PASSWORD_MAX, PASSWORD_MIN, validatePassword } from '../../lib/password
 import { normalizePhone } from '../../lib/phone.ts';
 import { errorText } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 const PASSWORD_HINT = `Від ${PASSWORD_MIN} до ${PASSWORD_MAX} символів; пробіли дозволені.`;
 const PHONE_ERROR = 'Вкажіть номер у форматі +380XXXXXXXXX.';
@@ -28,22 +29,19 @@ function CodeFlow({ mode }: { mode: 'register' | 'reset' }) {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
   const phone = normalizePhone(phoneInput);
 
   async function guarded(action: () => Promise<void>) {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
+    if (isRunning()) return;
+    begin();
     setFormError(undefined);
     try {
       await action();
     } catch (error) {
       setFormError(errorText(error));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

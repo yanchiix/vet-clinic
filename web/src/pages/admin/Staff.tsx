@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useApp } from '../../app/context.tsx';
 import type { Items, PasswordLink, StaffAccount } from '../../api/types.ts';
 import { PageHead } from '../../components/shared/PageHead.tsx';
@@ -10,6 +10,7 @@ import { Dialog } from '../../components/ui/Dialog.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { errorText, useResource } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 const ROLE_LABEL = { administrator: 'Адміністратор', veterinarian: 'Ветеринар' } as const;
 const LOGIN_RULE = /^[A-Za-z0-9._-]{3,50}$/;
@@ -26,21 +27,18 @@ export function AdminStaff() {
   const [created, setCreated] = useState<StaffAccount>();
   const [link, setLink] = useState<PasswordLink>();
   const [blocking, setBlocking] = useState<StaffAccount>();
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
 
   async function guarded(action: () => Promise<void>) {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
+    if (isRunning()) return;
+    begin();
     setError(undefined);
     try {
       await action();
     } catch (e) {
       setError(errorText(e));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

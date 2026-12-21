@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
 import { PageHead } from '../../components/shared/PageHead.tsx';
@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { errorText } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 export const MAX_FILES = 5;
 export const MAX_FILE_BYTES = 10_000_000;
@@ -40,8 +41,7 @@ export function PetResults() {
   const [fileError, setFileError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
 
   function pick(event: ChangeEvent<HTMLInputElement>) {
     setFiles(Array.from(event.target.files ?? []));
@@ -50,7 +50,7 @@ export function PetResults() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busyRef.current) return;
+    if (isRunning()) return;
     const next: Record<string, string> = {};
     if (recordType === '') next['type'] = 'Оберіть тип запису.';
     if (name.trim() === '') next['name'] = 'Вкажіть назву.';
@@ -60,8 +60,7 @@ export function PetResults() {
     const problem = checkFiles(files);
     setFileError(problem);
     if (Object.keys(next).length > 0 || problem) return;
-    busyRef.current = true;
-    setBusy(true);
+    begin();
     setFormError(undefined);
     try {
       const form = new FormData();
@@ -72,8 +71,7 @@ export function PetResults() {
     } catch (error) {
       setFormError(errorText(error));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

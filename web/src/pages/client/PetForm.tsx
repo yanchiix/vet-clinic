@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
 import { PageHead } from '../../components/shared/PageHead.tsx';
@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { CheckField, Field } from '../../components/ui/Field.tsx';
 import { errorText } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 /** Самостійне додавання тварини клієнтом (REQ-F-022): потрібне підтвердження наявності паспорта. */
 export function PetForm() {
@@ -25,12 +26,11 @@ export function PetForm() {
   const [passport, setPassport] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busyRef.current) return;
+    if (isRunning()) return;
     const next: Record<string, string> = {};
     if (name.trim() === '') next['name'] = 'Вкажіть кличку.';
     if (species.trim() === '') next['species'] = 'Вкажіть вид тварини.';
@@ -41,8 +41,7 @@ export function PetForm() {
     if (!passport) next['passport'] = 'Підтвердіть, що паспорт тварини є в наявності.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    busyRef.current = true;
-    setBusy(true);
+    begin();
     setFormError(undefined);
     try {
       await api.call('createPet', {
@@ -60,8 +59,7 @@ export function PetForm() {
       navigate('/cabinet');
     } catch (error) {
       setFormError(errorText(error));
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

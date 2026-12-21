@@ -14,6 +14,7 @@ import { newKey } from '../../lib/id.ts';
 import { formatKyivTime, todayInKyiv } from '../../lib/time.ts';
 import { errorText, useResource } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 /** Запис клієнта на прийом (REQ-F-039, REQ-F-042): час за Києвом, ключ повтору, один запит на натискання. */
 export function BookAppointment() {
@@ -27,8 +28,7 @@ export function BookAppointment() {
   const [petError, setPetError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [created, setCreated] = useState<Appointment>();
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
   const keyRef = useRef<{ id: string; key: string } | undefined>(undefined);
 
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
@@ -41,14 +41,13 @@ export function BookAppointment() {
   }, [slots.data]);
 
   async function confirm() {
-    if (busyRef.current || !selected) return;
+    if (isRunning() || !selected) return;
     if (petId === '') return setPetError('Оберіть тварину.');
     setPetError(undefined);
     setFormError(undefined);
     const id = `${petId}|${selected.veterinarianId}|${selected.startsAt}`;
     if (keyRef.current?.id !== id) keyRef.current = { id, key: newKey() };
-    busyRef.current = true;
-    setBusy(true);
+    begin();
     try {
       const result = await api.call<Appointment>('createAppointment', {
         body: { clientId: session.userId, petId, veterinarianId: selected.veterinarianId, startsAt: selected.startsAt, idempotencyKey: keyRef.current.key },
@@ -62,8 +61,7 @@ export function BookAppointment() {
         slots.reload();
       }
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

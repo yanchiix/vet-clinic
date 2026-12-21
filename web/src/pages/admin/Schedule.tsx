@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../../app/context.tsx';
 import type { Items, StaffAccount } from '../../api/types.ts';
 import { PageHead } from '../../components/shared/PageHead.tsx';
@@ -8,6 +8,7 @@ import { DataState } from '../../components/ui/DataState.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { errorText, useResource } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 interface Interval {
   start: string;
@@ -27,8 +28,7 @@ export function AdminSchedule() {
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [formError, setFormError] = useState<string>();
   const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
 
   useEffect(() => {
     if (schedule.data) {
@@ -44,7 +44,7 @@ export function AdminSchedule() {
   };
 
   async function save() {
-    if (busyRef.current) return;
+    if (isRunning()) return;
     const next: Record<number, string> = {};
     intervals.forEach((item, i) => {
       if (item.start === '' || item.end === '') next[i] = 'Вкажіть початок і кінець інтервалу.';
@@ -54,8 +54,7 @@ export function AdminSchedule() {
     for (let k = 1; k < sorted.length; k++) if (sorted[k]!.start < sorted[k - 1]!.end && next[sorted[k]!.i] === undefined) next[sorted[k]!.i] = 'Інтервали не повинні перетинатися.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    busyRef.current = true;
-    setBusy(true);
+    begin();
     setFormError(undefined);
     try {
       await api.call('setStaffScheduleForDate', { path: { staffId: vetId, date }, body: { intervals: intervals.map(({ start, end }) => ({ start, end })) } });
@@ -63,8 +62,7 @@ export function AdminSchedule() {
     } catch (e) {
       setFormError(errorText(e));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 

@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
 import { PageHead } from '../../components/shared/PageHead.tsx';
@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button.tsx';
 import { Field } from '../../components/ui/Field.tsx';
 import { errorText } from '../../lib/useResource.ts';
 import { useTitle } from '../../lib/useTitle.ts';
+import { useSubmitGuard } from '../../lib/useSubmitGuard.ts';
 
 /** Запис огляду за прийомом (REQ-F-055): тексти зберігаються без змін. */
 export function AppointmentRecord() {
@@ -20,19 +21,17 @@ export function AppointmentRecord() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [saved, setSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
+  const { busy, isRunning, begin, end } = useSubmitGuard();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busyRef.current) return;
+    if (isRunning()) return;
     const next: Record<string, string> = {};
     if (reason.trim() === '') next['reason'] = 'Вкажіть причину звернення – це обов’язкове поле.';
     if (results.trim() === '') next['results'] = 'Вкажіть результати огляду – це обов’язкове поле.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    busyRef.current = true;
-    setBusy(true);
+    begin();
     setFormError(undefined);
     try {
       await api.call('createAppointmentMedicalRecord', {
@@ -48,8 +47,7 @@ export function AppointmentRecord() {
     } catch (error) {
       setFormError(errorText(error));
     } finally {
-      busyRef.current = false;
-      setBusy(false);
+      end();
     }
   }
 
