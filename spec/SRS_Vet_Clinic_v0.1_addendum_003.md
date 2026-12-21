@@ -6,7 +6,7 @@
 
 Baseline: [SRS ветеринарної клініки, версія 0.1](SRS_Vet_Clinic_v0.1.tex), разом з [ADD-001](SRS_Vet_Clinic_v0.1_addendum_001.md) і [ADD-002](SRS_Vet_Clinic_v0.1_addendum_002.md).
 
-Тікет: A03 (проєкт тексту в [розділі 9](#9-проєкт-тікетів)); номер Issue присвоюється після погодження створення.
+Тікети: [A03 (#27)](https://github.com/yanchiix/vet-clinic/issues/27) і [F11 (#28)](https://github.com/yanchiix/vet-clinic/issues/28); текст у [розділі 9](#9-проєкт-тікетів).
 
 ## 1. Причина зміни
 

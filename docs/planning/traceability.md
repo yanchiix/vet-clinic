@@ -131,7 +131,7 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 ## ADD-003 (22.12.2026)
 
 - ADD-003 adds **4** requirements REQ-F-087–REQ-F-090 with AC-F-087–AC-F-090 and BDD-063–BDD-075; baseline IDs are not renumbered.
-- A03 (спека й контракт) і F11 (реалізація й інтерфейс) — тікети; Issues створюються після погодження.
+- A03 ([#27](https://github.com/yanchiix/vet-clinic/issues/27)) — спека й контракт; F11 ([#28](https://github.com/yanchiix/vet-clinic/issues/28)) — реалізація й інтерфейс.
 - Контракт 0.3.0: API-GATE GO (22.12.2026); тестів і реалізації ще немає.
 
 | REQ-ID | AC-ID | BDD-ID | Тікети | Основні вимоги-залежності |
@@ -281,3 +281,12 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 | Відповідність контракту | усі 75 операцій `api/openapi.yaml` мають обробники (аудит F09 і перевірка 22.12.2026); усі операції, що викликає інтерфейс, є в контракті; контракт, SRS і адендуми не змінювалися |
 
 Обмеження, що лишаються відкритими: HTTPS і продуктивність (REQ-NF-004, REQ-NF-005) — V01; реальна доставка SMS — DEP-002; Safari/iOS і реальні Android-пристрої для REQ-NF-001/002 не перевірялися; для OPEN-003 і OPEN-006 прихованих каналів немає.
+
+## Автоматизовані тести F11 (Red, TEST-GATE очікується)
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-009, REQ-F-042, REQ-F-054, REQ-F-068, REQ-F-069, REQ-F-087 | `tests/api/f11-client-merge.test.ts` |
+| REQ-F-054, REQ-F-064, REQ-F-088 | `tests/api/f11-client-merge-preview.test.ts` |
+| REQ-F-002, REQ-F-054, REQ-F-076, REQ-F-089, REQ-NF-014 | `tests/api/f11-archived-profile.test.ts` |
+| REQ-F-042, REQ-F-054, REQ-F-090, REQ-NF-001, REQ-NF-014, REQ-NF-015 | `web/tests/component/f11-merge.test.tsx` |
