@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Veterinary Clinic API
-  version: 0.2.0
+  version: 0.2.1
   description: >-
     API-first contract based on approved SRS v0.1, ADD-001 and ADD-002. This specification
     models only approved behavior; unresolved OPEN/DEP decisions are not filled in.
@@ -2381,7 +2381,7 @@ components:
             recordType: {enum: [історична процедура]}
             name: {type: string, nullable: true}
             performedDate: {type: string, format: date, nullable: true}
-            source: {type: string, nullable: true}
+            source: {type: string, minLength: 1}
             productName: {type: string, nullable: true}
       properties:
         recordType: {type: string, enum: [аналіз, обстеження, щеплення, обробка, історична процедура]}
@@ -2389,7 +2389,7 @@ components:
         name: {type: string, nullable: true, description: Назва результату/процедури; null для історичного запису означає явно невідоме значення.}
         performedDate: {type: string, format: date, nullable: true, description: Обов’язкова для результату аналізу/обстеження та процедури клініки; null позначає невідому точну дату лише для історичної процедури.}
         conclusion: {type: string}
-        source: {type: string, nullable: true, description: Обов’язкове для історичної процедури; null явно позначає невідоме джерело.}
+        source: {type: string, minLength: 1, description: Обов’язкове для історичної процедури; невідоме джерело не допускається (REQ-F-062).}
         productName: {type: string, nullable: true, description: Обов’язкова назва препарату для процедури клініки; для історичної процедури null означає явно невідоме значення.}
     MedicalRecordRevision:
       type: object
@@ -2400,7 +2400,7 @@ components:
         name: {type: string, nullable: true}
         performedDate: {type: string, format: date, nullable: true}
         conclusion: {type: string}
-        source: {type: string, nullable: true}
+        source: {type: string, minLength: 1}
         productName: {type: string, nullable: true}
         reasonForVisit: {type: string}
         examinationResults: {type: string}
@@ -2431,7 +2431,7 @@ components:
         authorId: {type: string}
         recordType: {type: string, description: Тип медичного запису за SRS.}
         createdAt: {type: string, format: date-time}
-        name: {type: string}
+        name: {type: string, nullable: true}
         performedDate: {type: string, format: date, nullable: true}
         conclusion: {type: string}
         source: {type: string}

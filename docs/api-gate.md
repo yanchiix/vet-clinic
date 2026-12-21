@@ -96,3 +96,15 @@ G03 Integrity Gate — окремий, ширший контрольний ет�
 - **Basis:** ADD-002 approved (SPEC-ADDENDUM-GATE: GO); OpenAPI 0.2.0 VALID (0 errors, 56 warnings); Prism smoke 90 PASS, 0 FAIL with declared-code check; traceability for REQ-F-075–086; two gate audits (A1–A7 resolved).
 - **Accepted limitations:** mock does not verify business rules or deletion conditions; 403/404/409 checked via `Prefer`; `PATCH /medical-records/{recordId}` and 26 process operations are not covered by smoke; `DELETE /referrals/{referralId}` annuls instead of removing (documented in ADD-002).
 - **Explicit exclusion:** This GO does not close G03 Integrity Gate and does not certify backend implementation.
+
+## Виправлення контракту 0.2.1 (F05, пункт 7)
+
+Підстава: REQ-F-062, AC-F-062, BDD-043 вимагають джерело історичної процедури; OpenAPI 0.2.0 допускав `source: null`. Зміни: `StandaloneMedicalRecordInput` (третій варіант `oneOf` і опис) та `MedicalRecordRevision` — `source` обов'язково непорожній рядок; `MedicalRecord.name` у відповіді — `nullable` (історична процедура може мати невідому назву). Нових операцій і змін SRS немає.
+
+### Human decision (API-GATE, виправлення 0.2.1)
+
+- **Decision:** GO
+- **Scope:** чотири зміни схем медичного запису, версія контракту 0.2.1
+- **Decision maker:** Student / Project owner
+- **Decision date:** 2026-12-21
+- **Basis:** `lint:api` — valid, 0 errors, 56 warnings (без нових); Prism smoke 90 PASS, 0 FAIL; повний `npm test` — 510 passed, журнал без порушень.

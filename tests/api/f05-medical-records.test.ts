@@ -349,10 +349,13 @@ describe('F05 медичні записи', () => {
       expect((await listRecords(t, vet.token, petId)).json().items).toEqual([]);
     });
 
-    it('AC-F-062: явно невідоме джерело (null) приймається за контрактом (`source` — nullable)', async () => {
-      const res = await createPetRecord(t, vet.token, petId, { ...historical, source: null });
-      expect(res.statusCode).toBe(201);
-      expect(res.json().source ?? null).toBeNull();
+    // API-GATE 0.2.1: джерело обов’язкове й не може бути невідомим (REQ-F-062); невідомими можуть бути препарат і дата.
+    it('AC-F-062: невідоме джерело (null) і порожнє джерело відхиляються (400), нічого не зберігається', async () => {
+      for (const source of [null, '']) {
+        const res = await createPetRecord(t, vet.token, petId, { ...historical, source });
+        expect(res.statusCode).toBe(400);
+      }
+      expect((await listRecords(t, vet.token, petId)).json().items).toHaveLength(0);
     });
 
     it('AC-F-061 / AC-F-062: процедури додає лише ветеринар (адміністратор, клієнт — 403)', async () => {
