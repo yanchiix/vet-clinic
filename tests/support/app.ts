@@ -1,6 +1,8 @@
 import { Writable } from 'node:stream';
 import { pino } from 'pino';
 import type { FastifyInstance } from 'fastify';
+import type { Kysely } from 'kysely';
+import type { Database } from '../../src/shared/db.ts';
 import { buildApp, type Handlers } from '../../src/app.ts';
 import { createLogger, type AppLogger } from '../../src/shared/logging.ts';
 import { ManualClock } from './clock.ts';
@@ -14,7 +16,9 @@ export interface TestApp {
   logRecords(): Record<string, any>[];
 }
 
-export async function createTestApp(options: { handlers?: Handlers; clock?: ManualClock } = {}): Promise<TestApp> {
+export async function createTestApp(
+  options: { handlers?: Handlers; clock?: ManualClock; db?: Kysely<Database> } = {},
+): Promise<TestApp> {
   const lines: string[] = [];
   const memory = new Writable({
     write(chunk, _encoding, done) {
@@ -25,7 +29,12 @@ export async function createTestApp(options: { handlers?: Handlers; clock?: Manu
   const file = pino.destination({ dest: TEST_LOG_FILE, sync: true, mkdir: true, append: true });
   const logger = createLogger({ level: 'info', destination: pino.multistream([{ stream: file }, { stream: memory }]) });
   const clock = options.clock ?? new ManualClock('2026-12-21T08:00:00Z');
-  const app = await buildApp({ logger, clock, ...(options.handlers ? { handlers: options.handlers } : {}) });
+  const app = await buildApp({
+    logger,
+    clock,
+    ...(options.db ? { db: options.db } : {}),
+    ...(options.handlers ? { handlers: options.handlers } : {}),
+  });
   await app.ready();
   return { app, logger, clock, logRecords: () => lines.map((l) => JSON.parse(l)) };
 }
