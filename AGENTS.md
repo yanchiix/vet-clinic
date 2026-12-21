@@ -58,6 +58,7 @@
 npm ci                    # залежності за lockfile
 npm run db:up             # PostgreSQL 17 у Docker (127.0.0.1:5433)
 npm run db:migrate        # міграції dev-БД
+npm run setup:admin -- <логін>   # перший адміністратор; токен посилання лише в консоль
 npm test                  # усі тести + аналіз var/log/test.log після прогону
 npm run typecheck
 npm start                 # API на 127.0.0.1:3000, журнал у var/log/app.log

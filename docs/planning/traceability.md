@@ -155,3 +155,13 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 Актуальні результати (контракт 0.2.0, 14.11.2026): Redocly lint для OpenAPI 3.0.3 — VALID, 0 errors і 56 warnings; усі warnings належать до `no-required-schema-properties-undefined` у композиційних схемах з умовними `required`. Prism smoke (`tests/contract/prism-smoke.ps1`) — 90 PASS, 0 FAIL; кожен очікуваний код задекларований у відповідній операції. Деталі й обмеження наведені в [`docs/contract-testing.md`](../contract-testing.md).
 
 Ці результати є обмеженими доказами lint/HTTP-поведінки mock. Вони не позначають вимоги реалізованими чи повністю протестованими. Зокрема, умовні обмеження композиційних схем і умови видалення ADD-002 ще не підтверджені реальним backend; коди, що залежать від стану даних, mock повертає за заголовком `Prefer`.
+
+## Автоматизовані тести F01
+
+Тести названо за REQ/AC/BDD; результати Red/Green — у [журналі TDD](../../logs/tdd-journal.md).
+
+| REQ-ID | Тестовий файл (`tests/api/`) |
+|---|---|
+| REQ-F-012, REQ-F-013, REQ-F-018, REQ-F-077, REQ-F-078, REQ-F-086 | `f01-staff-accounts.test.ts` |
+| REQ-F-010 (працівник), REQ-F-014, REQ-NF-010, REQ-NF-014 | `f01-staff-passwords.test.ts` |
+| REQ-F-013 (вхід), REQ-F-015, REQ-F-016, REQ-F-017, REQ-F-075, REQ-NF-011, REQ-NF-012, REQ-NF-015 | `f01-staff-sessions.test.ts` |
