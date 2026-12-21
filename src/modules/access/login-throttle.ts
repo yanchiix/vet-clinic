@@ -1,5 +1,6 @@
 import type { Temporal } from '@js-temporal/polyfill';
 import { sql, type Kysely } from 'kysely';
+import { toDate } from '../../shared/clock.ts';
 import type { Database } from '../../shared/db.ts';
 
 /** REQ-NF-011: 5 невдалих спроб поспіль → 15 хвилин без входу. */
@@ -14,7 +15,7 @@ export async function isLocked(db: Kysely<Database>, key: string, now: Temporal.
     .selectFrom('login_throttle')
     .select('locked_until')
     .where('login_key', '=', key)
-    .where('locked_until', '>', new Date(now.epochMilliseconds))
+    .where('locked_until', '>', toDate(now))
     .executeTakeFirst();
   return row !== undefined;
 }

@@ -1,7 +1,5 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
-import { ApiError } from './errors.ts';
-
-const INVALID_REQUEST = 'Запит не відповідає вимогам.';
+import { ApiError, invalidRequest, notFound, unauthorized, type ValidationIssue } from './errors.ts';
 
 /** Зводить будь-яку помилку до задекларованої в контракті відповіді `ApiError`. */
 export function toApiError(error: FastifyError | Error): ApiError {
@@ -9,17 +7,17 @@ export function toApiError(error: FastifyError | Error): ApiError {
   const err = error as FastifyError & { validationContext?: string };
   if (err.validation) {
     // Лише місце й правило: значення з запиту можуть містити секрети чи персональні дані.
-    const issues = err.validation.map((v) => {
+    const issues = err.validation.map((v): ValidationIssue => {
       const missing = (v.params as { missingProperty?: string } | undefined)?.missingProperty;
       return { in: err.validationContext ?? 'request', path: missing ? `${v.instancePath}/${missing}` : v.instancePath, rule: v.keyword };
     });
-    return new ApiError(400, 'invalid_request', INVALID_REQUEST, { issues });
+    return invalidRequest(issues);
   }
-  if (err.name === 'SecurityError' || err.statusCode === 401) return new ApiError(401, 'unauthorized', 'Потрібен вхід.');
+  if (err.name === 'SecurityError' || err.statusCode === 401) return unauthorized();
   if (err.statusCode === 413) return new ApiError(413, 'payload_too_large', 'Розмір запиту перевищує допустимий.');
   if (typeof err.statusCode === 'number' && err.statusCode >= 400 && err.statusCode < 500) {
     // Некоректний JSON, непідтримуваний тип вмісту тощо.
-    return new ApiError(400, 'invalid_request', INVALID_REQUEST);
+    return invalidRequest();
   }
   return new ApiError(500, 'internal_error', 'Внутрішня помилка сервера.');
 }
@@ -33,6 +31,7 @@ export async function errorHandler(error: FastifyError, request: FastifyRequest,
 }
 
 export async function notFoundHandler(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  request.errorCode = 'not_found';
-  await reply.status(404).send({ code: 'not_found', message: 'Ресурс не знайдено.' });
+  const error = notFound();
+  request.errorCode = error.code;
+  await reply.status(error.statusCode).send(error.toBody());
 }

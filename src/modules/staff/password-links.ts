@@ -1,8 +1,9 @@
 import type { Temporal } from '@js-temporal/polyfill';
 import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
+import { toDate } from '../../shared/clock.ts';
 import type { Database } from '../../shared/db.ts';
-import { ApiError } from '../../shared/errors.ts';
+import { ApiError, invalidRequest } from '../../shared/errors.ts';
 import { hashPassword, isAcceptablePassword } from '../../shared/passwords.ts';
 import { hashSecretToken, newSecretToken } from '../../shared/tokens.ts';
 import { endAllStaffSessions } from '../access/sessions.ts';
@@ -36,7 +37,7 @@ export async function issuePasswordLinkRow(
       expires_at: expiresAt.toString(),
     })
     .execute();
-  return { token, expiresAt: new Date(expiresAt.epochMilliseconds).toISOString() };
+  return { token, expiresAt: toDate(expiresAt).toISOString() };
 }
 
 const linkInvalid = () => new ApiError(410, 'link_invalid', 'Посилання недійсне або його строк дії завершився.');
@@ -49,7 +50,7 @@ function openLink(db: Kysely<Database>, tokenHash: string, now: Temporal.Instant
     .where('token_hash', '=', tokenHash)
     .where('used_at', 'is', null)
     .where('revoked_at', 'is', null)
-    .where('expires_at', '>', new Date(now.epochMilliseconds));
+    .where('expires_at', '>', toDate(now));
 }
 
 export function createPasswordLinkHandlers(deps: ModuleDeps): Handlers {
@@ -58,9 +59,7 @@ export function createPasswordLinkHandlers(deps: ModuleDeps): Handlers {
     async setStaffPasswordFromLink(request, reply) {
       const { token, password } = request.body as { token: string; password: string };
       if (!isAcceptablePassword(password)) {
-        throw new ApiError(400, 'invalid_request', 'Запит не відповідає вимогам.', {
-          issues: [{ in: 'body', path: '/password', rule: 'length' }],
-        });
+        throw invalidRequest([{ in: 'body', path: '/password', rule: 'length' }]);
       }
       const tokenHash = hashSecretToken(token);
       const now = deps.clock.now();
@@ -75,7 +74,7 @@ export function createPasswordLinkHandlers(deps: ModuleDeps): Handlers {
           .where('token_hash', '=', tokenHash)
           .where('used_at', 'is', null)
           .where('revoked_at', 'is', null)
-          .where('expires_at', '>', new Date(now.epochMilliseconds))
+          .where('expires_at', '>', toDate(now))
           .returning('staff_id')
           .executeTakeFirst();
         if (!used) throw linkInvalid();

@@ -8,6 +8,9 @@ export interface Clock {
   now(): Temporal.Instant;
 }
 
+/** Момент для порівнянь у БД і відповідей API (точність — мілісекунди). */
+export const toDate = (instant: Temporal.Instant): Date => new Date(instant.epochMilliseconds);
+
 export const systemClock: Clock = {
   now: () => Temporal.Now.instant(),
 };

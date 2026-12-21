@@ -18,3 +18,16 @@ export class ApiError extends Error {
       : { code: this.code, message: this.message, details: this.details };
   }
 }
+
+/** Місце й правило порушення; значення із запиту не повертаються (можуть містити секрети). */
+export interface ValidationIssue {
+  in: string;
+  path: string;
+  rule: string;
+}
+
+export const invalidRequest = (issues?: ValidationIssue[]) =>
+  new ApiError(400, 'invalid_request', 'Запит не відповідає вимогам.', issues ? { issues } : undefined);
+export const unauthorized = () => new ApiError(401, 'unauthorized', 'Потрібен вхід.');
+export const forbidden = (code = 'forbidden', message = 'Дію заборонено.') => new ApiError(403, code, message);
+export const notFound = () => new ApiError(404, 'not_found', 'Ресурс не знайдено.');

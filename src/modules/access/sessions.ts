@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import { sql, type Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import type { Database } from '../../shared/db.ts';
-import { ApiError } from '../../shared/errors.ts';
+import { ApiError, unauthorized } from '../../shared/errors.ts';
 import { hashPassword, verifyPassword } from '../../shared/passwords.ts';
 import { hashSecretToken, newSecretToken } from '../../shared/tokens.ts';
 import type { ModuleDeps } from '../deps.ts';
@@ -14,7 +14,6 @@ export const STAFF_IDLE_TIMEOUT_MINUTES = 30;
 
 const loginDenied = () => new ApiError(401, 'unauthorized', 'Не вдалося виконати вхід.');
 const loginLocked = () => new ApiError(429, 'login_locked', 'Вхід тимчасово недоступний. Спробуйте пізніше.');
-const unauthorized = () => new ApiError(401, 'unauthorized', 'Потрібен вхід.');
 
 /** Хеш для перевірки неіснуючого логіна: час відповіді не розкриває наявність запису. */
 let dummyHash: Promise<string> | undefined;

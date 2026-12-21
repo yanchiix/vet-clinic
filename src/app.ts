@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Fastify, { type FastifyBaseLogger, type FastifyInstance, type RouteHandlerMethod } from 'fastify';
+import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, type RouteHandlerMethod } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Kysely } from 'kysely';
 import YAML from 'yaml';
 import type { Clock } from './shared/clock.ts';
 import type { Database } from './shared/db.ts';
-import { ApiError } from './shared/errors.ts';
+import { ApiError, unauthorized } from './shared/errors.ts';
 import { errorHandler, notFoundHandler } from './shared/http-errors.ts';
 import type { AppLogger } from './shared/logging.ts';
 import { createModules } from './modules/index.ts';
@@ -47,7 +47,7 @@ function notImplemented(operationId: string): RouteHandlerMethod {
 
 /** Схема без реалізованої перевірки не приймає жодного токена (fail closed). */
 async function denyAll(): Promise<void> {
-  throw new ApiError(401, 'unauthorized', 'Потрібен вхід.');
+  throw unauthorized();
 }
 
 /** Збирає застосунок: маршрути й валідація запитів — з api/openapi.yaml за operationId. */
@@ -57,7 +57,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const handlers = { ...modules?.handlers, ...deps.handlers };
   const app = Fastify({
     loggerInstance: deps.logger as FastifyBaseLogger,
-    disableRequestLogging: true,
+    // Стандартні записи Fastify вимкнено: журнал дій пише власний хук onResponse.
+    logController: new LogController({ disableRequestLogging: true }),
     genReqId: () => randomUUID(),
     ajv: { customOptions: { strict: false } },
     serializerOpts: { ajv: { strict: false } },
