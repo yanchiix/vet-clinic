@@ -13,9 +13,20 @@ const PROFILE_COLUMNS = ['id', 'first_name', 'last_name', 'phone', 'email'] as c
 /** Поля, які змінює звичайне редагування; телефон — лише REQ-F-008 і REQ-F-009 (REQ-F-011). */
 const EDITABLE_FIELDS = ['firstName', 'lastName', 'email'];
 
-/** Профіль у форматі `ClientProfile`; тварини з’являються з F03 (REQ-F-034). */
-export function toClientProfile(row: { id: string; first_name: string; last_name: string; phone: string; email: string | null }) {
-  return { id: row.id, firstName: row.first_name, lastName: row.last_name, phone: row.phone, email: row.email, pets: [] };
+export interface PetSummary {
+  id: string;
+  name: string;
+  species: string;
+  deceased: boolean;
+  ownershipClosed: boolean;
+}
+
+/** Профіль у форматі `ClientProfile`; перелік тварин — для читання профілю (REQ-F-021, REQ-F-034). */
+export function toClientProfile(
+  row: { id: string; first_name: string; last_name: string; phone: string; email: string | null },
+  pets: PetSummary[] = [],
+) {
+  return { id: row.id, firstName: row.first_name, lastName: row.last_name, phone: row.phone, email: row.email, pets };
 }
 
 /**
@@ -35,6 +46,18 @@ function authorizeProfileAccess(request: FastifyRequest, clientId: string, mode:
 export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
   const findProfile = (clientId: string) =>
     deps.db.selectFrom('client_profile').select(PROFILE_COLUMNS).where('id', '=', clientId).executeTakeFirst();
+
+  /** Картки, де клієнт — поточний власник; позначки смерті й припинення опіки — з F07. */
+  const listPets = async (clientId: string): Promise<PetSummary[]> => {
+    const rows = await deps.db
+      .selectFrom('pet')
+      .select(['id', 'name', 'species'])
+      .where('current_owner_id', '=', clientId)
+      .orderBy('created_at')
+      .orderBy('id')
+      .execute();
+    return rows.map((row) => ({ ...row, deceased: false, ownershipClosed: false }));
+  };
 
   return {
     // REQ-F-001, REQ-F-002, REQ-F-004: лише адміністратор; без пошти, тварин і доступу для входу
@@ -70,7 +93,7 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
       if (!isUuid(clientId)) throw notFound();
       const profile = await findProfile(clientId);
       if (!profile) throw notFound();
-      return reply.status(200).send(toClientProfile(profile));
+      return reply.status(200).send(toClientProfile(profile, await listPets(clientId)));
     },
 
     // REQ-F-011: клієнт — власні ім’я, прізвище, пошта; адміністратор — на прохання клієнта
@@ -92,7 +115,7 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
         .returning(PROFILE_COLUMNS)
         .executeTakeFirst();
       if (!profile) throw notFound();
-      return reply.status(200).send(toClientProfile(profile));
+      return reply.status(200).send(toClientProfile(profile, await listPets(clientId)));
     },
 
     // REQ-F-076, REQ-F-086: лише помилково створений профіль без пароля; слід видалення
@@ -110,8 +133,12 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
           .forUpdate()
           .executeTakeFirst();
         if (!target) throw notFound();
-        // Перешкоди «тварини» й «прийоми» додаються з F03 і F04 (BDD-054).
-        if (target.password_hash !== null) throw deletionBlocked(['password']);
+        // Перешкода «прийоми» додається з F04 (BDD-054).
+        const blocking: string[] = [];
+        if (target.password_hash !== null) blocking.push('password');
+        const pet = await trx.selectFrom('pet').select('id').where('current_owner_id', '=', clientId).limit(1).executeTakeFirst();
+        if (pet) blocking.push('pets');
+        if (blocking.length > 0) throw deletionBlocked(blocking);
         // Слід без імені й телефону (REQ-F-086).
         await trx
           .insertInto('deletion_trail')

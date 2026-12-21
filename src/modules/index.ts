@@ -8,6 +8,9 @@ import { createClientProfileHandlers } from './clients/profiles.ts';
 import { createRecoveryHandlers } from './clients/recovery.ts';
 import { createRegistrationHandlers } from './clients/registration.ts';
 import type { ModuleDeps } from './deps.ts';
+import { createPetCardHandlers } from './pets/cards.ts';
+import { createProposalHandlers } from './pets/proposals.ts';
+import { createPetSearchHandlers } from './pets/search.ts';
 import { createAccountHandlers } from './staff/accounts.ts';
 import { createPasswordLinkHandlers } from './staff/password-links.ts';
 
@@ -32,6 +35,9 @@ export function createModules(deps: ModuleDeps): Modules {
       ...createRegistrationHandlers(deps),
       ...createClientCredentialHandlers(deps),
       ...createRecoveryHandlers(deps),
+      ...createPetCardHandlers(deps),
+      ...createProposalHandlers(deps),
+      ...createPetSearchHandlers(deps),
     },
     securityHandlers: createAuthHandlers(deps),
   };

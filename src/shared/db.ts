@@ -119,6 +119,35 @@ export interface ClientAccessRecoveryTable {
   phone_confirmed_at: Timestamp | null;
 }
 
+export interface PetTable {
+  id: Generated<string>;
+  current_owner_id: string | null;
+  name: string;
+  species: string;
+  sex: 'Самець' | 'Самка' | 'Невідомо';
+  breed: string | null;
+  breed_unknown: boolean;
+  birth_date: string | null;
+  birth_year: number | null;
+  birth_unknown: boolean;
+  passport_number: string | null;
+  microchip: string | null;
+  data_confirmed: boolean;
+  verification_explanation: string | null;
+  created_at: Timestamp;
+}
+
+export interface PetChangeProposalTable {
+  id: Generated<string>;
+  pet_id: string;
+  proposed_data: ColumnType<Record<string, unknown>, string, string>;
+  decision: 'approved' | 'rejected' | null;
+  rejection_reason: string | null;
+  created_at: Timestamp;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+}
+
 /** Схема БД; таблиці додаються міграціями разом із функціональними пакетами. */
 export interface Database {
   client_access_recovery: ClientAccessRecoveryTable;
@@ -132,6 +161,8 @@ export interface Database {
   staff_password_link: StaffPasswordLinkTable;
   staff_session: StaffSessionTable;
   login_throttle: LoginThrottleTable;
+  pet: PetTable;
+  pet_change_proposal: PetChangeProposalTable;
 }
 
 /** Порушення унікального обмеження PostgreSQL (унікальність забезпечує БД, а не лише код). */

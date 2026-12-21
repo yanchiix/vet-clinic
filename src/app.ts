@@ -24,6 +24,8 @@ declare module 'fastify' {
     /** Ідентифікатор сеансу, яким автентифіковано запит (для виходу). */
     sessionId: string | undefined;
     errorCode: string | undefined;
+    /** Тіло запиту до приведення типів схемою (рядок «2020» не є числом); не журналюється. */
+    submittedBody: unknown;
   }
   interface FastifyContextConfig {
     operationId?: string;
@@ -90,6 +92,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.decorateRequest('actor', null as never);
   app.decorateRequest('sessionId', undefined);
   app.decorateRequest('errorCode', undefined);
+  app.decorateRequest('submittedBody', undefined);
+  app.addHook('preValidation', async (request) => {
+    if (request.body !== null && typeof request.body === 'object') request.submittedBody = structuredClone(request.body);
+  });
   app.addHook('onRequest', async (request) => {
     request.actor = { type: 'anonymous' };
   });
