@@ -133,11 +133,12 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
           .forUpdate()
           .executeTakeFirst();
         if (!target) throw notFound();
-        // Перешкода «прийоми» додається з F04 (BDD-054).
         const blocking: string[] = [];
         if (target.password_hash !== null) blocking.push('password');
         const pet = await trx.selectFrom('pet').select('id').where('current_owner_id', '=', clientId).limit(1).executeTakeFirst();
         if (pet) blocking.push('pets');
+        const appointment = await trx.selectFrom('appointment').select('id').where('client_id', '=', clientId).limit(1).executeTakeFirst();
+        if (appointment) blocking.push('appointments');
         if (blocking.length > 0) throw deletionBlocked(blocking);
         // Слід без імені й телефону (REQ-F-086).
         await trx

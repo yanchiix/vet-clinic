@@ -38,3 +38,17 @@ export const deletionBlocked = (blockingRelations: string[]) =>
   new ApiError(409, 'deletion_blocked', 'Запис має пов’язані дані і не може бути видалений.', { blockingRelations });
 /** Конфлікт стану або конкурентної операції (відповідь `Conflict` контракту). */
 export const conflict = () => new ApiError(409, 'conflict', 'Операцію неможливо виконати для поточного стану.');
+
+/** Зміна чи видалення розкладу заблоковані майбутніми підтвердженими прийомами (схема `ScheduleConflict`). */
+export class ScheduleConflictError extends ApiError {
+  readonly appointmentIds: string[];
+
+  constructor(appointmentIds: string[]) {
+    super(409, 'schedule_conflict', 'Розклад не вміщує підтверджені прийоми.');
+    this.appointmentIds = appointmentIds;
+  }
+
+  override toBody(): { code: string; message: string; appointmentIds: string[] } {
+    return { code: this.code, message: this.message, appointmentIds: this.appointmentIds };
+  }
+}

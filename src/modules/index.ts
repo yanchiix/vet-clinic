@@ -7,6 +7,8 @@ import { createClientInvitationHandlers } from './clients/invitations.ts';
 import { createClientProfileHandlers } from './clients/profiles.ts';
 import { createRecoveryHandlers } from './clients/recovery.ts';
 import { createRegistrationHandlers } from './clients/registration.ts';
+import { createAppointmentHandlers } from './appointments/appointments.ts';
+import { createScheduleHandlers } from './appointments/schedules.ts';
 import type { ModuleDeps } from './deps.ts';
 import { createPetCardHandlers } from './pets/cards.ts';
 import { createProposalHandlers } from './pets/proposals.ts';
@@ -38,6 +40,8 @@ export function createModules(deps: ModuleDeps): Modules {
       ...createPetCardHandlers(deps),
       ...createProposalHandlers(deps),
       ...createPetSearchHandlers(deps),
+      ...createScheduleHandlers(deps),
+      ...createAppointmentHandlers(deps),
     },
     securityHandlers: createAuthHandlers(deps),
   };

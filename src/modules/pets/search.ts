@@ -58,9 +58,11 @@ export function createPetSearchHandlers(deps: ModuleDeps): Handlers {
       const { reason } = request.query as { reason: string };
       await deps.db.transaction().execute(async (trx) => {
         const pet = await findPet(trx, petId, true);
-        // Прийоми, медичні записи, рекомендації, направлення й позначки — з F04–F07.
+        // Медичні записи, рекомендації, направлення й позначки — з F05–F07.
         const reviewed = await trx.selectFrom('pet_change_proposal').select('id').where('pet_id', '=', pet.id).where('decision', 'is not', null).limit(1).executeTakeFirst();
-        if (reviewed) throw deletionBlocked(['change_proposals']);
+        const appointment = await trx.selectFrom('appointment').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
+        const blocking = [...(appointment ? ['appointments'] : []), ...(reviewed ? ['change_proposals'] : [])];
+        if (blocking.length > 0) throw deletionBlocked(blocking);
         await trx
           .insertInto('deletion_trail')
           .values({ object_type: 'pet', object_id: pet.id, author_id: actor.id, deleted_at: deps.clock.now().toString(), reason })

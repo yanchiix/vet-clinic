@@ -148,6 +148,34 @@ export interface PetChangeProposalTable {
   decided_by: string | null;
 }
 
+export interface WorkInterval {
+  start: string;
+  end: string;
+}
+
+/** Робочі інтервали лікаря на місцеву дату (REQ-F-036); час — `HH:mm` за Europe/Kyiv. */
+export interface StaffScheduleTable {
+  staff_id: string;
+  date: string;
+  intervals: ColumnType<WorkInterval[], string, string>;
+}
+
+export type AppointmentStatus = 'Підтверджено' | 'Проведений' | 'Скасований' | 'Неявка';
+
+export interface AppointmentTable {
+  id: Generated<string>;
+  client_id: string;
+  pet_id: string;
+  veterinarian_id: string;
+  starts_at: Timestamp;
+  ends_at: Timestamp;
+  status: Generated<AppointmentStatus>;
+  created_by_type: 'client' | 'staff';
+  created_by_id: string;
+  idempotency_key: string;
+  created_at: Timestamp;
+}
+
 /** Схема БД; таблиці додаються міграціями разом із функціональними пакетами. */
 export interface Database {
   client_access_recovery: ClientAccessRecoveryTable;
@@ -163,10 +191,15 @@ export interface Database {
   login_throttle: LoginThrottleTable;
   pet: PetTable;
   pet_change_proposal: PetChangeProposalTable;
+  staff_schedule: StaffScheduleTable;
+  appointment: AppointmentTable;
 }
 
 /** Порушення унікального обмеження PostgreSQL (унікальність забезпечує БД, а не лише код). */
 export const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === '23505';
+
+/** Порушення EXCLUDE-обмеження (перетин прийомів) — теж забезпечується БД. */
+export const isExclusionViolation = (error: unknown) => (error as { code?: string }).code === '23P01';
 
 export function createDb(connectionString: string, maxConnections = 10): Kysely<Database> {
   return new Kysely<Database>({
