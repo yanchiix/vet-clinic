@@ -165,3 +165,11 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 | REQ-F-012, REQ-F-013, REQ-F-018, REQ-F-077, REQ-F-078, REQ-F-086 | `f01-staff-accounts.test.ts` |
 | REQ-F-010 (працівник), REQ-F-014, REQ-NF-010, REQ-NF-014 | `f01-staff-passwords.test.ts` |
 | REQ-F-013 (вхід), REQ-F-015, REQ-F-016, REQ-F-017, REQ-F-075, REQ-NF-011, REQ-NF-012, REQ-NF-015 | `f01-staff-sessions.test.ts` |
+
+## Автоматизовані тести F02
+
+| REQ-ID | Тестовий файл (`tests/api/`) |
+|---|---|
+| REQ-F-001, REQ-F-002, REQ-F-003, REQ-F-006, REQ-F-073, REQ-NF-006, REQ-NF-014 | `f02-client-registration.test.ts` |
+| REQ-F-004, REQ-F-005, REQ-F-011, REQ-F-018 (клієнт), REQ-F-075, REQ-F-076, REQ-F-086, REQ-NF-011, REQ-NF-012, REQ-NF-014, REQ-NF-015 (клієнт) | `f02-client-access.test.ts` |
+| REQ-F-006, REQ-F-007, REQ-F-008, REQ-F-009, REQ-F-010 (клієнт), REQ-F-073, REQ-NF-014 | `f02-client-recovery.test.ts` |
