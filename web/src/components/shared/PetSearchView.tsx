@@ -23,7 +23,7 @@ export function PetSearchView({ basePath }: { basePath: string }) {
     event.preventDefault();
     if (busy) return;
     if (namePart.trim() === '' && microchip.trim() === '') return setFieldError('Вкажіть кличку або номер мікрочипа.');
-    if (microchip.trim() !== '' && !/^[0-9]{15}$/.test(microchip.trim())) return setFieldError('Номер мікрочипа — 15 цифр.');
+    if (microchip.trim() !== '' && !/^[0-9]{15}$/.test(microchip.trim())) return setFieldError('Номер мікрочипа – 15 цифр.');
     setFieldError(undefined);
     setError(undefined);
     setBusy(true);
@@ -40,7 +40,7 @@ export function PetSearchView({ basePath }: { basePath: string }) {
   return (
     <main id="main" className="container page stack">
       <PageHead title="Пошук тварин" lead="За кличкою або номером мікрочипа." />
-      <form className="form form-grid form-grid--2" onSubmit={search} noValidate>
+      <form className="panel form form-grid form-grid--2" onSubmit={search} noValidate>
         <Field label="Кличка" value={namePart} onChange={(e) => setNamePart(e.target.value)} error={fieldError} />
         <Field label="Номер мікрочипа" inputMode="numeric" value={microchip} onChange={(e) => setMicrochip(e.target.value)} />
         <div className="form-actions" style={{ gridColumn: '1 / -1' }}>

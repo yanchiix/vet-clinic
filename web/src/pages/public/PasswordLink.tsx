@@ -1,3 +1,4 @@
+import { AuthAside } from '../../components/layout/AuthAside.tsx';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
@@ -50,7 +51,9 @@ export function PasswordLink({ kind }: { kind: 'client' | 'staff' }) {
   }
 
   return (
-    <main id="main" className="container page page-narrow stack">
+    <main id="main" className="auth">
+      <AuthAside />
+      <div className="auth__form stack">
       <div>
         <h1>Встановлення пароля</h1>
         <p className="lead">Придумайте пароль для входу в кабінет.</p>
@@ -77,6 +80,7 @@ export function PasswordLink({ kind }: { kind: 'client' | 'staff' }) {
           </form>
         </>
       )}
+    </div>
     </main>
   );
 }

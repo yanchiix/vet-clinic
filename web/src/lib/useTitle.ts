@@ -5,6 +5,6 @@ import { useApp } from '../app/context.tsx';
 export function useTitle(page?: string): void {
   const { brand } = useApp();
   useEffect(() => {
-    document.title = page ? `${page} — ${brand.name}` : `${brand.name} — ветеринарна клініка`;
+    document.title = page ? `${page} – ${brand.name}` : `${brand.name} – ветеринарна клініка`;
   }, [page, brand.name]);
 }

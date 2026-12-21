@@ -86,7 +86,7 @@ export function AdminSchedule() {
         </div>
         {ready ? (
           <DataState loading={schedule.loading} error={schedule.error} onRetry={schedule.reload}>
-            <div className="form" style={{ marginTop: 'var(--s4)' }}>
+            <div className="panel form" style={{ marginTop: 'var(--s4)' }}>
               {formError ? <Alert tone="danger">{formError}</Alert> : null}
               {saved ? <Alert tone="success">Розклад збережено.</Alert> : null}
               {intervals.length === 0 ? <p className="list__meta">На цю дату інтервалів немає: ветеринар не приймає.</p> : null}

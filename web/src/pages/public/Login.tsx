@@ -1,3 +1,4 @@
+import { AuthAside } from '../../components/layout/AuthAside.tsx';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/errors.ts';
@@ -68,7 +69,9 @@ export function Login({ kind }: { kind: Kind }) {
   }
 
   return (
-    <main id="main" className="container page page-narrow stack">
+    <main id="main" className="auth">
+      <AuthAside />
+      <div className="auth__form stack">
       <div>
         <h1>{staff ? 'Вхід для працівників' : 'Вхід'}</h1>
         <p className="lead">{staff ? 'Кабінет ветеринара й адміністратора.' : 'Особистий кабінет клієнта.'}</p>
@@ -94,6 +97,7 @@ export function Login({ kind }: { kind: Kind }) {
           <Link to="/forgot-password">Забули пароль?</Link>
         </p>
       )}
+    </div>
     </main>
   );
 }

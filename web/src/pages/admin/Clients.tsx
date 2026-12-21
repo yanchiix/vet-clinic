@@ -68,7 +68,7 @@ export function AdminHome() {
       />
       <section aria-labelledby="search-title" className="stack-sm">
         <h2 id="search-title">Пошук клієнтів</h2>
-        <form className="form form-grid form-grid--2" onSubmit={search} noValidate>
+        <form className="panel form form-grid form-grid--2" onSubmit={search} noValidate>
           <Field label="Телефон" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={phoneError} hint="У форматі +380XXXXXXXXX" />
           <Field label="Прізвище або ім’я" value={namePart} onChange={(e) => setNamePart(e.target.value)} />
           <div className="form-actions" style={{ gridColumn: '1 / -1' }}>
@@ -167,7 +167,7 @@ export function AdminClientForm() {
           </div>
         </div>
       ) : (
-        <form className="form" onSubmit={submit} noValidate>
+        <form className="panel form" onSubmit={submit} noValidate>
           <div className="form-grid form-grid--2">
             <Field label="Ім’я" value={firstName} onChange={(e) => setFirstName(e.target.value)} error={errors['firstName']} />
             <Field label="Прізвище" value={lastName} onChange={(e) => setLastName(e.target.value)} error={errors['lastName']} />

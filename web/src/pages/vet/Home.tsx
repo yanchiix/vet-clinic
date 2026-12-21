@@ -66,7 +66,7 @@ export function VetHome() {
 
   async function confirmCancel() {
     if (!cancelling) return;
-    if (reason.trim() === '') return setReasonError('Вкажіть причину скасування — це обов’язкове поле.');
+    if (reason.trim() === '') return setReasonError('Вкажіть причину скасування – це обов’язкове поле.');
     setReasonError(undefined);
     const ok = await change(cancelling, { status: APPOINTMENT_STATUS.cancelled, reason: reason.trim() });
     if (ok) {

@@ -162,7 +162,7 @@ export function AdminAppointmentForm() {
             </p>
           </div>
         ) : (
-          <form className="form" onSubmit={submit} noValidate>
+          <form className="panel form" onSubmit={submit} noValidate>
             {formError ? <Alert tone="danger">{formError}</Alert> : null}
             <div className="stack-sm">
               <Field label="Телефон клієнта" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={phoneError ?? errors['client']} />

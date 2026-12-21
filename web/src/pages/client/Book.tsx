@@ -80,9 +80,9 @@ export function BookAppointment() {
 
   return (
     <main id="main" className="container page page-narrow stack">
-      <PageHead title="Запис на прийом" lead="Час показано за київським часом. Тривалість прийому — 20 хвилин." />
+      <PageHead title="Запис на прийом" lead="Час показано за київським часом. Тривалість прийому – 20 хвилин." />
       <DataState loading={profile.loading} error={profile.error} onRetry={profile.reload} empty={livePets.length === 0 && !profile.loading} emptyTitle="Немає тварин для запису. Спочатку додайте тварину в кабінеті.">
-        <div className="form">
+        <div className="panel form">
           <Field label="Тварина" control="select" value={petId} onChange={(e) => setPetId(e.target.value)} error={petError}>
             <option value="">Оберіть…</option>
             {livePets.map((p) => (

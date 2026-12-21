@@ -90,7 +90,7 @@ export function PetResults() {
       ) : (
         <>
           {formError || fileError ? <Alert tone="danger">{fileError ?? formError}</Alert> : null}
-          <form className="form" onSubmit={submit} noValidate>
+          <form className="panel form" onSubmit={submit} noValidate>
             <Field label="Тип запису" control="select" value={recordType} onChange={(e) => setRecordType(e.target.value)} error={errors['type']}>
               <option value="">Оберіть…</option>
               <option value="аналіз">аналіз</option>

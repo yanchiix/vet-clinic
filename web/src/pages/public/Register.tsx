@@ -1,3 +1,4 @@
+import { AuthAside } from '../../components/layout/AuthAside.tsx';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
@@ -125,7 +126,9 @@ function CodeFlow({ mode }: { mode: 'register' | 'reset' }) {
 export function Register() {
   useTitle('Створення кабінету');
   return (
-    <main id="main" className="container page page-narrow stack">
+    <main id="main" className="auth">
+      <AuthAside />
+      <div className="auth__form stack">
       <div>
         <h1>Створення кабінету</h1>
         <p className="lead">Для запису на прийом і перегляду медичної історії тварин.</p>
@@ -134,6 +137,7 @@ export function Register() {
       <p>
         Уже є кабінет? <Link to="/login">Перейти до входу</Link>
       </p>
+    </div>
     </main>
   );
 }
@@ -141,7 +145,9 @@ export function Register() {
 export function ForgotPassword() {
   useTitle('Відновлення пароля');
   return (
-    <main id="main" className="container page page-narrow stack">
+    <main id="main" className="auth">
+      <AuthAside />
+      <div className="auth__form stack">
       <div>
         <h1>Відновлення пароля</h1>
         <p className="lead">Код підтвердження надійде на номер телефону вашого кабінету.</p>
@@ -150,6 +156,7 @@ export function ForgotPassword() {
       <p>
         <Link to="/login">Повернутися до входу</Link>
       </p>
+    </div>
     </main>
   );
 }

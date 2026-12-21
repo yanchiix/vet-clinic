@@ -37,7 +37,7 @@ export function PetForm() {
     if (sex === '') next['sex'] = 'Оберіть стать.';
     if (!breedUnknown && breed.trim() === '') next['breed'] = 'Вкажіть породу або позначте, що вона невідома.';
     if (!birthUnknown && birthDate === '') next['birth'] = 'Вкажіть дату народження або позначте, що вона невідома.';
-    if (microchip !== '' && !/^[0-9]{15}$/.test(microchip)) next['microchip'] = 'Номер мікрочипа — 15 цифр.';
+    if (microchip !== '' && !/^[0-9]{15}$/.test(microchip)) next['microchip'] = 'Номер мікрочипа – 15 цифр.';
     if (!passport) next['passport'] = 'Підтвердіть, що паспорт тварини є в наявності.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -69,7 +69,7 @@ export function PetForm() {
     <main id="main" className="container page page-narrow stack">
       <PageHead title="Додати тварину" lead="Працівник клініки перевірить дані картки." />
       {formError ? <Alert tone="danger">{formError}</Alert> : null}
-      <form className="form" onSubmit={submit} noValidate>
+      <form className="panel form" onSubmit={submit} noValidate>
         <div className="form-grid form-grid--2">
           <Field label="Кличка" name="name" value={name} onChange={(e) => setName(e.target.value)} error={errors['name']} />
           <Field label="Вид" name="species" value={species} onChange={(e) => setSpecies(e.target.value)} error={errors['species']} hint="Наприклад: кіт, собака." />

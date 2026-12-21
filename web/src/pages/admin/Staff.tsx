@@ -47,7 +47,7 @@ export function AdminStaff() {
   function create(event: FormEvent) {
     event.preventDefault();
     const next: Record<string, string> = {};
-    if (!LOGIN_RULE.test(login)) next['login'] = 'Логін: від 3 до 50 символів — латиниця, цифри, крапка, підкреслення, дефіс.';
+    if (!LOGIN_RULE.test(login)) next['login'] = 'Логін: від 3 до 50 символів – латиниця, цифри, крапка, підкреслення, дефіс.';
     if (role === '') next['role'] = 'Оберіть роль.';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -84,7 +84,7 @@ export function AdminStaff() {
       <PageHead title="Працівники" lead="Облікові записи ветеринарів і адміністраторів." />
       <section aria-labelledby="new-title" className="stack-sm">
         <h2 id="new-title">Новий обліковий запис</h2>
-        <form className="form form-grid form-grid--2" onSubmit={create} noValidate>
+        <form className="panel form form-grid form-grid--2" onSubmit={create} noValidate>
           <Field label="Логін" autoComplete="off" value={login} onChange={(e) => setLogin(e.target.value)} error={errors['login']} />
           <Field label="Роль" control="select" value={role} onChange={(e) => setRole(e.target.value)} error={errors['role']}>
             <option value="">Оберіть…</option>
@@ -112,7 +112,7 @@ export function AdminStaff() {
         </h2>
         <DataState loading={staff.loading} error={staff.error} onRetry={staff.reload} empty={(staff.data?.items.length ?? 0) === 0} emptyTitle="Працівників ще немає">
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table--stack">
               <thead>
                 <tr>
                   <th scope="col">Логін</th>
@@ -124,10 +124,10 @@ export function AdminStaff() {
               <tbody>
                 {staff.data?.items.map((account) => (
                   <tr key={account.id}>
-                    <td>{account.login}</td>
-                    <td>{ROLE_LABEL[account.role]}</td>
-                    <td>{account.blocked ? <span className="badge badge--bad">Заблоковано</span> : <span className="badge badge--ok">Активний</span>}</td>
-                    <td>
+                    <td data-label="Логін">{account.login}</td>
+                    <td data-label="Роль">{ROLE_LABEL[account.role]}</td>
+                    <td data-label="Стан">{account.blocked ? <span className="badge badge--bad">Заблоковано</span> : <span className="badge badge--ok">Активний</span>}</td>
+                    <td data-label="Дії">
                       <div className="row">
                         {account.blocked ? (
                           <Button small variant="secondary" onClick={() => setBlocked(account, false)}>

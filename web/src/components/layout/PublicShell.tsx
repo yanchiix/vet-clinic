@@ -6,42 +6,25 @@ import { BrandLink } from './Brand.tsx';
 export function SiteFooter({ showLinks = true }: { showLinks?: boolean } = {}) {
   const { brand } = useApp();
   const { phone, email, address, hours } = brand.contacts;
-  const hasContacts = Boolean(phone || email || address || hours);
   return (
     <footer className="site-footer">
-      <div className="container site-footer__grid">
-        <div className="stack-sm">
-          <p className="brand" style={{ color: 'inherit' }}>
-            {brand.name}
-          </p>
-          <small>Особистий кабінет клієнта, ветеринара й адміністратора клініки.</small>
-        </div>
-        {hasContacts ? (
-          <div className="stack-sm">
-            <h2 style={{ color: 'inherit', fontSize: '1rem' }}>Контакти</h2>
-            {phone ? (
-              <p>
-                <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
-              </p>
-            ) : null}
-            {email ? (
-              <p>
-                <a href={`mailto:${email}`}>{email}</a>
-              </p>
-            ) : null}
-            {address ? <p>{address}</p> : null}
-            {hours ? <p>{hours}</p> : null}
+      <div className="container site-footer__row">
+        <p className="site-footer__about">
+          <strong>{brand.name}</strong> – особистий кабінет клієнта, ветеринара й адміністратора клініки.
+        </p>
+        {phone || email || address || hours ? (
+          <div className="site-footer__contacts">
+            {phone ? <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a> : null}
+            {email ? <a href={`mailto:${email}`}>{email}</a> : null}
+            {address ? <span>{address}</span> : null}
+            {hours ? <span>{hours}</span> : null}
           </div>
         ) : null}
         {showLinks ? (
-        <nav aria-label="Допоміжна навігація" className="stack-sm">
-          <p>
+          <nav aria-label="Допоміжна навігація" className="site-footer__links">
             <Link to="/login">Кабінет клієнта</Link>
-          </p>
-          <p>
             <Link to="/staff/login">Кабінет працівника</Link>
-          </p>
-        </nav>
+          </nav>
         ) : null}
       </div>
     </footer>

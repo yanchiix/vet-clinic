@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
 import type { Items, MedicalRecord, Pet } from '../../api/types.ts';
-import { formatKyivDate } from '../../lib/time.ts';
+import { formatKyivDate, kyivDateOf } from '../../lib/time.ts';
 import { errorText, useResource } from '../../lib/useResource.ts';
 import { Alert } from '../ui/Alert.tsx';
 import { Button, ButtonLink } from '../ui/Button.tsx';
@@ -48,6 +48,9 @@ function AttachmentButton({ recordId, versionId, attachmentId, label }: { record
   );
 }
 
+/** Момент запису для хронології: дата виконання, інакше дата створення; новіші — вгорі. */
+const recordMoment = (r: MedicalRecord): string => r.performedDate ?? kyivDateOf(r.createdAt);
+
 function RecordView({ record }: { record: MedicalRecord }) {
   const versions = record.versions ?? [];
   const latest = versions.at(-1);
@@ -55,13 +58,13 @@ function RecordView({ record }: { record: MedicalRecord }) {
   const date = record.performedDate ? formatKyivDate(`${record.performedDate}T12:00:00Z`) : formatKyivDate(record.createdAt);
   const attachments = latest?.attachmentIds ?? [];
   return (
-    <li>
-      <div className="list__main">
-        <h3>{title}</h3>
-        <span className="list__meta">
+    <li className="timeline__item">
+      <div className="timeline__body">
+        <span className="timeline__when">
           {record.recordType} · {date}
           {record.erroneous ? ' · позначено як помилковий' : ''}
         </span>
+        <h3>{title}</h3>
         {record.reasonForVisit ? <span>Причина звернення: {record.reasonForVisit}</span> : null}
         {record.examinationResults ? <span>Результати огляду: {record.examinationResults}</span> : null}
         {record.diagnosis ? <span>Діагноз: {record.diagnosis}</span> : null}
@@ -73,7 +76,7 @@ function RecordView({ record }: { record: MedicalRecord }) {
             <ul>
               {versions.slice(0, -1).map((v) => (
                 <li key={v.versionId} className="list__meta">
-                  {formatKyivDate(v.createdAt)} — {v.reason}
+                  {formatKyivDate(v.createdAt)} – {v.reason}
                   {(v.attachmentIds ?? []).map((id, i) => (
                     <AttachmentButton key={id} recordId={record.id} versionId={v.versionId} attachmentId={id} label={`Завантажити файл ${i + 1} (версія від ${formatKyivDate(v.createdAt)})`} />
                   ))}
@@ -83,7 +86,7 @@ function RecordView({ record }: { record: MedicalRecord }) {
           </details>
         ) : null}
       </div>
-      <div className="row">
+      <div className="row timeline__files">
         {latest
           ? attachments.map((id, i) => <AttachmentButton key={id} recordId={record.id} versionId={latest.versionId} attachmentId={id} label={attachments.length > 1 ? `Завантажити файл ${i + 1}` : 'Завантажити файл'} />)
           : null}
@@ -160,7 +163,7 @@ export function PetCardView({ petId, role }: { petId: string; role: Role }) {
             />
             <dl className="kv">
               <dt>Порода</dt>
-              <dd>{data.breedUnknown ? 'Невідома' : (data as { breed?: string }).breed ?? '—'}</dd>
+              <dd>{data.breedUnknown ? 'Невідома' : (data as { breed?: string }).breed ?? '–'}</dd>
               <dt>Народження</dt>
               <dd>{(data as { birthDate?: string }).birthDate ? formatKyivDate(`${(data as { birthDate?: string }).birthDate}T12:00:00Z`) : (data as { birthYear?: number }).birthYear ?? 'Невідоме'}</dd>
               {(data as { microchip?: string }).microchip ? (
@@ -190,7 +193,13 @@ export function PetCardView({ petId, role }: { petId: string; role: Role }) {
         <section className="section" aria-labelledby="records-title">
           <h2 id="records-title">Медична історія</h2>
           <DataState loading={records.loading} error={records.error} onRetry={records.reload} empty={(records.data?.items.length ?? 0) === 0} emptyTitle="Медичних записів ще немає">
-            <ul className="list">{records.data?.items.map((r) => <RecordView key={r.id} record={r} />)}</ul>
+            <ul className="timeline">
+              {[...(records.data?.items ?? [])]
+                .sort((a, b) => (recordMoment(b) < recordMoment(a) ? -1 : recordMoment(b) > recordMoment(a) ? 1 : 0))
+                .map((r) => (
+                  <RecordView key={r.id} record={r} />
+                ))}
+            </ul>
           </DataState>
         </section>
       ) : null}

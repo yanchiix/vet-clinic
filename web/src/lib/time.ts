@@ -20,6 +20,10 @@ export function formatKyivDate(iso: string): string {
 export function formatKyivDateTime(iso: string): string {
   return `${formatKyivDate(iso)}, ${formatKyivTime(iso)}`;
 }
+const WEEKDAYS = ['понеділок', 'вівторок', 'середа', 'четвер', 'пʼятниця', 'субота', 'неділя'];
+export function formatKyivWeekday(iso: string): string {
+  return WEEKDAYS[kyiv(iso).dayOfWeek - 1] ?? '';
+}
 /** Дата YYYY-MM-DD за Києвом для моменту. */
 export function kyivDateOf(iso: string): string {
   return kyiv(iso).toPlainDate().toString();
