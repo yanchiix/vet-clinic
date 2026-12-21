@@ -6,7 +6,7 @@ import type { Database } from '../../src/shared/db.ts';
 import { buildApp, type Handlers } from '../../src/app.ts';
 import { createLogger, type AppLogger } from '../../src/shared/logging.ts';
 import { ManualClock } from './clock.ts';
-import { FakeSmsGateway, SequentialSmsCodes } from './fakes.ts';
+import { FakeFileStorage, FakeSmsGateway, SequentialSmsCodes } from './fakes.ts';
 import { TEST_LOG_FILE } from './env.ts';
 
 /** Тестовий секрет HMAC для SMS-кодів (не збігається з робочим значенням із .env). */
@@ -22,7 +22,7 @@ export interface TestApp {
 }
 
 export async function createTestApp(
-  options: { handlers?: Handlers; clock?: ManualClock; db?: Kysely<Database>; smsTimeoutMs?: number } = {},
+  options: { handlers?: Handlers; clock?: ManualClock; db?: Kysely<Database>; smsTimeoutMs?: number; files?: FakeFileStorage } = {},
 ): Promise<TestApp> {
   const lines: string[] = [];
   const memory = new Writable({
@@ -35,7 +35,10 @@ export async function createTestApp(
   const logger = createLogger({ level: 'info', destination: pino.multistream([{ stream: file }, { stream: memory }]) });
   const clock = options.clock ?? new ManualClock('2026-12-21T08:00:00Z');
   const sms = new FakeSmsGateway();
+  // Порт сховища файлів з’явиться в AppDeps разом із F05; spread не підпадає під перевірку зайвих полів.
+  const portsUnderTest = options.files ? { files: options.files } : {};
   const app = await buildApp({
+    ...portsUnderTest,
     logger,
     clock,
     sms,

@@ -57,3 +57,33 @@ export class FakeMailer implements Mailer {
     this.sent.push({ to, subject, text });
   }
 }
+
+/**
+ * Імітація сховища файлів (порт `files`, F05): тримає вміст у пам’яті. `failOnPut` задає номер
+ * виклику `put` (з 1), що завершується помилкою — для перевірки узгодженого збереження (REQ-F-058).
+ */
+export class FakeFileStorage {
+  readonly objects = new Map<string, Buffer>();
+  putCalls = 0;
+  failOnPut: number | undefined;
+
+  async put(key: string, data: Buffer): Promise<void> {
+    this.putCalls += 1;
+    if (this.failOnPut === this.putCalls) throw new Error('Сховище файлів недоступне (імітація)');
+    this.objects.set(key, Buffer.from(data));
+  }
+
+  async get(key: string): Promise<Buffer | undefined> {
+    return this.objects.get(key);
+  }
+
+  async remove(key: string): Promise<void> {
+    this.objects.delete(key);
+  }
+
+  reset(): void {
+    this.objects.clear();
+    this.putCalls = 0;
+    this.failOnPut = undefined;
+  }
+}
