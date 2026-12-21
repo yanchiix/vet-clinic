@@ -4,9 +4,10 @@ import type { FastifyInstance } from 'fastify';
 import type { Kysely } from 'kysely';
 import type { Database } from '../../src/shared/db.ts';
 import { buildApp, type Handlers } from '../../src/app.ts';
+import type { FileStorage } from '../../src/integrations/ports.ts';
 import { createLogger, type AppLogger } from '../../src/shared/logging.ts';
 import { ManualClock } from './clock.ts';
-import { FakeFileStorage, FakeSmsGateway, SequentialSmsCodes } from './fakes.ts';
+import { FakeSmsGateway, SequentialSmsCodes } from './fakes.ts';
 import { TEST_LOG_FILE } from './env.ts';
 
 /** Тестовий секрет HMAC для SMS-кодів (не збігається з робочим значенням із .env). */
@@ -22,7 +23,7 @@ export interface TestApp {
 }
 
 export async function createTestApp(
-  options: { handlers?: Handlers; clock?: ManualClock; db?: Kysely<Database>; smsTimeoutMs?: number; files?: FakeFileStorage } = {},
+  options: { handlers?: Handlers; clock?: ManualClock; db?: Kysely<Database>; smsTimeoutMs?: number; files?: FileStorage } = {},
 ): Promise<TestApp> {
   const lines: string[] = [];
   const memory = new Writable({
