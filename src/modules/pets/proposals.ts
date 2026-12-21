@@ -58,7 +58,7 @@ export function createProposalHandlers(deps: ModuleDeps): Handlers {
         const pet = await findPet(trx, petId, true);
         authorizePetAccess(request, pet);
         // До першого підтвердження клієнт змінює дані напряму (REQ-F-022).
-        if (!pet.data_confirmed) throw conflict();
+        if (!pet.data_confirmed || pet.deceased || pet.ownership_closed) throw conflict();
         checkProposedData(proposedData);
         try {
           const row = await trx

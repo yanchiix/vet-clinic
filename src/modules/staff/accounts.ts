@@ -133,6 +133,8 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
         const record = await trx.selectFrom('medical_record').select('id').where('author_id', '=', staffId).limit(1).executeTakeFirst();
         const recommendation = await trx.selectFrom('recommendation').select('id').where('author_id', '=', staffId).limit(1).executeTakeFirst();
         const referral = await trx.selectFrom('referral').select('id').where('author_id', '=', staffId).limit(1).executeTakeFirst();
+        const petEvent = await trx.selectFrom('pet_event').select('id').where('recorded_by', '=', staffId).limit(1).executeTakeFirst();
+        const correction = await trx.selectFrom('pet_event_correction').select('id').where('corrected_by', '=', staffId).limit(1).executeTakeFirst();
         const blocking = [
           ...(staffId === actor.id ? ['self'] : []),
           ...(target.password_hash !== null ? ['password'] : []),
@@ -141,6 +143,7 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
           ...(record ? ['medical_records'] : []),
           ...(recommendation ? ['recommendations'] : []),
           ...(referral ? ['referrals'] : []),
+          ...(petEvent || correction ? ['pet_events'] : []),
         ];
         if (blocking.length > 0) throw deletionBlocked(blocking);
         await trx

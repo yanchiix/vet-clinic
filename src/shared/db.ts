@@ -134,7 +134,38 @@ export interface PetTable {
   microchip: string | null;
   data_confirmed: boolean;
   verification_explanation: string | null;
+  deceased: Generated<boolean>;
+  ownership_closed: Generated<boolean>;
   created_at: Timestamp;
+}
+
+export interface PetEventTable {
+  id: Generated<string>;
+  pet_id: string;
+  kind: 'death' | 'closure';
+  event_date: string;
+  event_time: string | null;
+  recorded_at: Timestamp;
+  recorded_by: string;
+  active: Generated<boolean>;
+}
+
+export interface PetEventCorrectionTable {
+  id: Generated<string>;
+  event_id: string;
+  reason: string;
+  corrected_at: Timestamp;
+  corrected_by: string;
+}
+
+export interface AppointmentStatusHistoryTable {
+  seq: Generated<string>;
+  appointment_id: string;
+  previous_status: AppointmentStatus;
+  new_status: AppointmentStatus;
+  changed_by: string;
+  changed_at: Timestamp;
+  reason: string | null;
 }
 
 export interface PetChangeProposalTable {
@@ -174,6 +205,7 @@ export interface AppointmentTable {
   created_by_id: string;
   idempotency_key: string;
   recommendation_id: Generated<string | null>;
+  cancellation_reason: Generated<string | null>;
   created_at: Timestamp;
 }
 
@@ -302,6 +334,9 @@ export interface Database {
   pet_change_proposal: PetChangeProposalTable;
   staff_schedule: StaffScheduleTable;
   appointment: AppointmentTable;
+  pet_event: PetEventTable;
+  pet_event_correction: PetEventCorrectionTable;
+  appointment_status_history: AppointmentStatusHistoryTable;
   medical_record: MedicalRecordTable;
   medical_record_version: MedicalRecordVersionTable;
   medical_attachment: MedicalAttachmentTable;

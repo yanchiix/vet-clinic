@@ -38,6 +38,8 @@ export const PET_COLUMNS = [
   'microchip',
   'data_confirmed',
   'verification_explanation',
+  'deceased',
+  'ownership_closed',
 ] as const;
 
 export type PetRow = Omit<Selectable<PetTable>, 'created_at'>;
@@ -129,9 +131,8 @@ export function toPet(row: PetRow, proposals: ProposalView[]) {
     currentOwnerId: row.current_owner_id,
     dataConfirmed: row.data_confirmed,
     ...(row.verification_explanation === null ? {} : { verificationExplanation: row.verification_explanation }),
-    // Позначки смерті й припинення опіки з’являються з F07 (REQ-F-030).
-    deceased: false,
-    ownershipClosed: false,
+    deceased: row.deceased,
+    ownershipClosed: row.ownership_closed,
     needsChangeReview: proposals.some((p) => p.decision === undefined),
     changeProposals: proposals,
   };

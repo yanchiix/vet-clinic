@@ -348,6 +348,9 @@ export function createRecommendationHandlers(deps: ModuleDeps): Handlers {
         .select(['r.id', 'r.booking_guidance', 'r.relative_days', 'r.basis_type', 'r.basis_id', 'p.name as pet_name', 'c.first_name', 'c.last_name', 'c.phone', sql<string>`r.recommended_date::text`.as('recommended_date')])
         .where('r.format', '=', 'У клініці')
         .where('r.canceled', '=', false)
+        // REQ-F-032/033: смерть тварини чи припинення опіки вилучає рекомендацію зі списку; виправлення повертає її.
+        .where('p.deceased', '=', false)
+        .where('p.ownership_closed', '=', false)
         .where((eb) => eb.not(eb.exists(eb.selectFrom('appointment as a').select('a.id').whereRef('a.recommendation_id', '=', 'r.id').where('a.status', 'in', [...ACTIVE_STATUSES]))))
         .orderBy('r.recommended_date')
         .orderBy('r.id')

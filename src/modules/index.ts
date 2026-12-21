@@ -11,9 +11,11 @@ import { createAppointmentHandlers } from './appointments/appointments.ts';
 import { createRecommendationHandlers } from './care/recommendations.ts';
 import { createReferralHandlers } from './care/referrals.ts';
 import { createScheduleHandlers } from './appointments/schedules.ts';
+import { createStatusHandlers } from './appointments/status.ts';
 import type { ModuleDeps } from './deps.ts';
 import { createMedicalRecordHandlers } from './medical/records.ts';
 import { createPetCardHandlers } from './pets/cards.ts';
+import { createPetEventHandlers } from './pets/events.ts';
 import { createProposalHandlers } from './pets/proposals.ts';
 import { createPetSearchHandlers } from './pets/search.ts';
 import { createAccountHandlers } from './staff/accounts.ts';
@@ -42,9 +44,11 @@ export function createModules(deps: ModuleDeps): Modules {
       ...createRecoveryHandlers(deps),
       ...createPetCardHandlers(deps),
       ...createProposalHandlers(deps),
+      ...createPetEventHandlers(deps),
       ...createPetSearchHandlers(deps),
       ...createScheduleHandlers(deps),
       ...createAppointmentHandlers(deps),
+      ...createStatusHandlers(deps),
       ...createMedicalRecordHandlers(deps),
       ...createRecommendationHandlers(deps),
       ...createReferralHandlers(deps),

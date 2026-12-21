@@ -87,7 +87,7 @@ export function createPetCardHandlers(deps: ModuleDeps): Handlers {
         // Блокування картки впорядковує одночасні зміни, рішення й видалення.
         const pet = await findPet(trx, petId, true);
         authorizePetAccess(request, pet);
-        if (request.actor.type === 'client' && pet.data_confirmed) throw forbidden();
+        if (request.actor.type === 'client' && (pet.data_confirmed || pet.deceased || pet.ownership_closed)) throw forbidden();
         validateBirth(body, deps.clock);
         await applyPatch(trx, pet.id, body);
         if (request.actor.type === 'staff') {

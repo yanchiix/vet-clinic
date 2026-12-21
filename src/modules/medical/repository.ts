@@ -92,3 +92,13 @@ export async function hasOtherCorrectDescription(db: Db, appointmentId: string, 
     LIMIT 1`.execute(db);
   return rows.length > 0;
 }
+
+/** Чи є в прийомі коректний (не помилковий) опис огляду й лікування (REQ-F-046). */
+export async function hasCorrectDescription(db: Db, appointmentId: string): Promise<boolean> {
+  const { rows } = await sql<{ id: string }>`
+    SELECT r.id FROM medical_record r
+    JOIN LATERAL (SELECT v.erroneous FROM medical_record_version v WHERE v.record_id = r.id ORDER BY v.seq DESC LIMIT 1) cur ON true
+    WHERE r.appointment_id = ${appointmentId} AND r.record_type = ${DESCRIPTION_TYPE} AND cur.erroneous = false
+    LIMIT 1`.execute(db);
+  return rows.length > 0;
+}

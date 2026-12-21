@@ -3,17 +3,19 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
 import { isExclusionViolation, isUniqueViolation, type AppointmentTable, type Database } from '../../shared/db.ts';
-import { ApiError, conflict, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
+import { conflict, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
 import { isUuid } from '../../shared/input.ts';
 import { requireAdministrator } from '../access/authorization.ts';
 import type { ModuleDeps } from '../deps.ts';
+import { requireEventChronology } from './chronology.ts';
 import { loadSchedule } from './schedules.ts';
+import { loadStatusHistory, recordStatusChange } from './status-history.ts';
 import { SLOT_MS, localDate, parseInstant, slotStartsOf, toLocalIso } from './time.ts';
 
 type Db = Kysely<Database>;
-type AppointmentRow = Selectable<AppointmentTable>;
+export type AppointmentRow = Selectable<AppointmentTable>;
 
-const COLUMNS = ['id', 'client_id', 'pet_id', 'veterinarian_id', 'starts_at', 'ends_at', 'status', 'created_by_type', 'created_by_id', 'idempotency_key', 'recommendation_id', 'created_at'] as const;
+export const COLUMNS = ['id', 'client_id', 'pet_id', 'veterinarian_id', 'starts_at', 'ends_at', 'status', 'created_by_type', 'created_by_id', 'idempotency_key', 'recommendation_id', 'cancellation_reason', 'created_at'] as const;
 
 interface CreateBody {
   clientId: string;
@@ -39,10 +41,17 @@ function toView(row: AppointmentRow) {
     endsAt: toLocalIso(toInstant(row.ends_at)),
     status: row.status,
     recommendationId: row.recommendation_id,
+    ...(row.cancellation_reason === null ? {} : { cancellationReason: row.cancellation_reason }),
   };
 }
 
-async function findAppointment(db: Db, id: string, lock = false): Promise<AppointmentRow> {
+/** Прийоми з історією статусів (REQ-F-049). */
+export async function toViews(db: Db, rows: AppointmentRow[]) {
+  const history = await loadStatusHistory(db, rows.map((r) => r.id));
+  return rows.map((row) => ({ ...toView(row), statusHistory: history.get(row.id) ?? [] }));
+}
+
+export async function findAppointment(db: Db, id: string, lock = false): Promise<AppointmentRow> {
   if (!isUuid(id)) throw notFound();
   let query = db.selectFrom('appointment').select(COLUMNS).where('id', '=', id);
   if (lock) query = query.forUpdate();
@@ -66,7 +75,7 @@ function authorizeBooking(actor: { type: string; id?: string; role?: string }, r
 }
 
 /** Лікар для запису: існує, є ветеринаром; блокування розв’язується окремо. З `FOR SHARE` не пропускає зміну блокування. */
-async function loadVeterinarian(trx: Db, id: string) {
+export async function loadVeterinarian(trx: Db, id: string) {
   if (!isUuid(id)) return undefined;
   const vet = await trx.selectFrom('staff_account').select(['id', 'role', 'blocked']).where('id', '=', id).forShare().executeTakeFirst();
   return vet?.role === 'veterinarian' ? vet : undefined;
@@ -86,7 +95,7 @@ async function requireBookableStart(trx: Db, veterinarianId: string, start: Temp
  * `FOR SHARE` не пропускає одночасне скасування чи виправлення; єдиність активного прийому за рекомендацією
  * гарантує частковий унікальний індекс БД.
  */
-async function requireRecommendation(trx: Db, recommendationId: string | undefined, petId: string): Promise<void> {
+export async function requireRecommendation(trx: Db, recommendationId: string | undefined, petId: string): Promise<void> {
   if (recommendationId === undefined) return;
   const invalid = () => invalidRequest([{ in: 'body', path: '/recommendationId', rule: 'unknown' }]);
   if (!isUuid(recommendationId)) throw invalid();
@@ -105,10 +114,11 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       const actor = request.actor;
       if (actor.type === 'anonymous' || (actor.type === 'staff' && actor.role !== 'administrator')) throw forbidden();
       const body = request.body as CreateBody;
-      // Історичне внесення й підтвердження події того ж дня (F08) ще не реалізовані: не обробляються як звичайний запис.
-      if (body.historical === true || body.sameDayEventConfirmation !== undefined) {
-        throw new ApiError(501, 'not_implemented', 'Історичне внесення й зв’язок із рекомендацією ще не реалізовано.');
-      }
+      // REQ-F-051: історичний прийом вносить лише адміністратор; такий запит клієнта відхиляється.
+      const historical = body.historical === true;
+      if (historical && actor.type !== 'staff') throw forbidden();
+      const confirmation = body.sameDayEventConfirmation?.reason;
+      if (confirmation !== undefined && confirmation.trim().length === 0) throw invalidRequest([{ in: 'body', path: '/sameDayEventConfirmation/reason', rule: 'required' }]);
       if (actor.type === 'client') {
         if (body.clientId !== actor.id) throw forbidden();
       } else if (!isUuid(body.clientId)) {
@@ -120,9 +130,9 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       const sameAttempt = (row: AppointmentRow) =>
         row.client_id === body.clientId && row.pet_id === body.petId && row.veterinarian_id === body.veterinarianId && row.starts_at.getTime() === start.epochMilliseconds && row.recommendation_id === (body.recommendationId ?? null);
       // Повтор тієї самої спроби повертає наявний запис; той самий ключ з іншими даними — конфлікт (REQ-F-042).
-      const replay = (row: AppointmentRow) => {
+      const replay = async (row: AppointmentRow) => {
         if (!sameAttempt(row)) throw conflict();
-        return reply.status(200).send(toView(row));
+        return reply.status(200).send((await toViews(deps.db, [row]))[0]);
       };
       const existing = await findByKey(deps.db, actor.type, actor.id, body.idempotencyKey);
       if (existing) return replay(existing);
@@ -130,16 +140,26 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       const now = deps.clock.now();
       try {
         const created = await deps.db.transaction().execute(async (trx) => {
-          const pet = isUuid(body.petId) ? await trx.selectFrom('pet').select(['id', 'current_owner_id']).where('id', '=', body.petId).executeTakeFirst() : undefined;
+          const pet = isUuid(body.petId) ? await trx.selectFrom('pet').select(['id', 'current_owner_id', 'deceased', 'ownership_closed']).where('id', '=', body.petId).forShare().executeTakeFirst() : undefined;
           if (!pet) throw invalidRequest([{ in: 'body', path: '/petId', rule: 'unknown' }]);
           if (actor.type === 'client' && pet.current_owner_id !== actor.id) throw forbidden();
           if (pet.current_owner_id !== body.clientId) throw invalidRequest([{ in: 'body', path: '/petId', rule: 'client_mismatch' }]);
+          // REQ-F-031/032: після смерті чи припинення опіки запис недоступний; `FOR SHARE` упорядковує запис і позначку.
+          if (!historical && (pet.deceased || pet.ownership_closed)) throw conflict();
           const vet = await loadVeterinarian(trx, body.veterinarianId);
           if (!vet) throw invalidRequest([{ in: 'body', path: '/veterinarianId', rule: 'unknown' }]);
           await requireRecommendation(trx, body.recommendationId, pet.id);
-          await requireBookableStart(trx, vet.id, start, now);
-          // REQ-F-015: заблокований лікар недоступний для нових записів.
-          if (vet.blocked) throw conflict();
+          if (historical) {
+            // REQ-F-051–053: минулий час поза розкладом, без обмеження давності й незалежно від блокування лікаря;
+            // хронологія щодо смерті й припинення опіки; накладання відхиляє EXCLUDE-обмеження БД.
+            const end = start.add({ milliseconds: SLOT_MS });
+            if (Temporal.Instant.compare(end, now) > 0) throw invalidRequest([{ in: 'body', path: '/startsAt', rule: 'past' }]);
+            await requireEventChronology(trx, pet.id, start, end, confirmation !== undefined);
+          } else {
+            await requireBookableStart(trx, vet.id, start, now);
+            // REQ-F-015: заблокований лікар недоступний для нових записів.
+            if (vet.blocked) throw conflict();
+          }
           // Неперетин лікаря й тварини гарантують EXCLUDE-обмеження БД (REQ-F-041).
           return trx
             .insertInto('appointment')
@@ -158,7 +178,7 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
             .returning(COLUMNS)
             .executeTakeFirstOrThrow();
         });
-        return reply.status(201).send(toView(created));
+        return reply.status(201).send((await toViews(deps.db, [created]))[0]);
       } catch (error) {
         if (!isUniqueViolation(error) && !isExclusionViolation(error)) throw error;
         // Одночасний повтор тієї самої спроби: перший запис уже збережено.
@@ -202,14 +222,14 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       if (from) select = select.where('starts_at', '>=', toDate(from));
       if (to) select = select.where('starts_at', '<', toDate(to));
       const rows = await select.orderBy('starts_at').orderBy('id').execute();
-      return reply.status(200).send({ items: rows.map(toView) });
+      return reply.status(200).send({ items: await toViews(deps.db, rows) });
     },
 
     async getAppointment(request, reply) {
       const { appointmentId } = request.params as { appointmentId: string };
       const row = await findAppointment(deps.db, appointmentId);
       authorizeView(request.actor, row);
-      return reply.status(200).send(toView(row));
+      return reply.status(200).send((await toViews(deps.db, [row]))[0]);
     },
 
     // REQ-F-043, REQ-F-044: до початку, на майбутній доступний час; новий час займається атомарно
@@ -243,7 +263,7 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
             .returning(COLUMNS)
             .executeTakeFirstOrThrow();
         });
-        return reply.status(200).send(toView(updated));
+        return reply.status(200).send((await toViews(deps.db, [updated]))[0]);
       } catch (error) {
         // Новий час зайнятий лікарем або твариною: прийом лишається без змін.
         if (isExclusionViolation(error)) throw conflict();
@@ -262,9 +282,10 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
         const row = await findAppointment(trx, appointmentId, true);
         authorizeBooking(actor, row);
         if (row.status !== 'Підтверджено' || row.starts_at.getTime() <= now.epochMilliseconds) throw conflict();
+        await recordStatusChange(trx, { appointmentId: row.id, previous: row.status, next: 'Скасований', by: actor.id, at: now });
         return trx.updateTable('appointment').set({ status: 'Скасований' }).where('id', '=', row.id).returning(COLUMNS).executeTakeFirstOrThrow();
       });
-      return reply.status(200).send(toView(updated));
+      return reply.status(200).send((await toViews(deps.db, [updated]))[0]);
     },
 
     // REQ-F-082, REQ-F-086: лише адміністраторський підтверджений прийом без початку; слід видалення
@@ -276,12 +297,13 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       await deps.db.transaction().execute(async (trx) => {
         const row = await findAppointment(trx, appointmentId, true);
         const record = await trx.selectFrom('medical_record').select('id').where('appointment_id', '=', row.id).limit(1).executeTakeFirst();
-        // Історія статусів — з F08.
+        const history = await trx.selectFrom('appointment_status_history').select('seq').where('appointment_id', '=', row.id).limit(1).executeTakeFirst();
         const blocking = [
           ...(row.created_by_type === 'client' ? ['created_by_client'] : []),
           ...(row.status !== 'Підтверджено' ? ['status'] : []),
           ...(row.starts_at.getTime() <= now.epochMilliseconds ? ['started'] : []),
           ...(record ? ['medical_record'] : []),
+          ...(history ? ['status_history'] : []),
         ];
         if (blocking.length > 0) throw deletionBlocked(blocking);
         await trx

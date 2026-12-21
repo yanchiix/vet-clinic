@@ -34,7 +34,7 @@ export function createPetSearchHandlers(deps: ModuleDeps): Handlers {
       let query = deps.db
         .selectFrom('pet')
         .leftJoin('client_profile', 'client_profile.id', 'pet.current_owner_id')
-        .select(['pet.id', 'pet.name', 'pet.species', 'client_profile.first_name', 'client_profile.last_name']);
+        .select(['pet.id', 'pet.name', 'pet.species', 'pet.deceased', 'pet.ownership_closed', 'client_profile.first_name', 'client_profile.last_name']);
       if (microchip) query = query.where('pet.microchip', '=', microchip);
       if (namePart) query = query.where(containsText('pet.name', namePart));
       const rows = await query.orderBy('pet.name').orderBy('pet.id').execute();
@@ -44,9 +44,8 @@ export function createPetSearchHandlers(deps: ModuleDeps): Handlers {
           name: r.name,
           species: r.species,
           currentOwnerLabel: r.first_name === null ? NO_OWNER_LABEL : `${r.first_name} ${r.last_name}`,
-          // Позначки смерті й припинення опіки — з F07 (REQ-F-030).
-          deceased: false,
-          ownershipClosed: false,
+          deceased: r.deceased,
+          ownershipClosed: r.ownership_closed,
         })),
       });
     },
@@ -58,17 +57,18 @@ export function createPetSearchHandlers(deps: ModuleDeps): Handlers {
       const { reason } = request.query as { reason: string };
       await deps.db.transaction().execute(async (trx) => {
         const pet = await findPet(trx, petId, true);
-        // Позначки смерті й припинення опіки — з F07.
         const reviewed = await trx.selectFrom('pet_change_proposal').select('id').where('pet_id', '=', pet.id).where('decision', 'is not', null).limit(1).executeTakeFirst();
         const appointment = await trx.selectFrom('appointment').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
         const record = await trx.selectFrom('medical_record').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
         const recommendation = await trx.selectFrom('recommendation').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
         const referral = await trx.selectFrom('referral').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
+        const event = await trx.selectFrom('pet_event').select('id').where('pet_id', '=', pet.id).limit(1).executeTakeFirst();
         const blocking = [
           ...(appointment ? ['appointments'] : []),
           ...(record ? ['medical_records'] : []),
           ...(recommendation ? ['recommendations'] : []),
           ...(referral ? ['referrals'] : []),
+          ...(event ? ['pet_events'] : []),
           ...(reviewed ? ['change_proposals'] : []),
         ];
         if (blocking.length > 0) throw deletionBlocked(blocking);
