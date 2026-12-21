@@ -3,7 +3,8 @@
 **Project:** Veterinary Clinic  
 **Baseline:** SRS v0.1 + ADD-001 + ADD-002 (ADD-002 — GO на SPEC-ADDENDUM-GATE 14.11.2026)  
 **Оновлено за ADD-002:** 14.11.2026  
-**Оновлено для етапу планування реалізації:** 17.10.2026
+**Оновлено для етапу планування реалізації:** 17.10.2026  
+**Оновлено за результатами реалізації F01–F10:** 22.12.2026
 
 Цей файл розширює затверджену матрицю простежуваності SRS ідентифікаторами GitHub Issues. Затверджена baseline SRS не змінюється. Наявні зв’язки REQ → AC → BDD відтворено з `spec/SRS_Vet_Clinic_v0.1.tex`; остання колонка містить заплановані GitHub Issues процесу реалізації.
 
@@ -173,3 +174,97 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 | REQ-F-001, REQ-F-002, REQ-F-003, REQ-F-006, REQ-F-073, REQ-NF-006, REQ-NF-014 | `f02-client-registration.test.ts` |
 | REQ-F-004, REQ-F-005, REQ-F-011, REQ-F-018 (клієнт), REQ-F-075, REQ-F-076, REQ-F-086, REQ-NF-011, REQ-NF-012, REQ-NF-014, REQ-NF-015 (клієнт) | `f02-client-access.test.ts` |
 | REQ-F-006, REQ-F-007, REQ-F-008, REQ-F-009, REQ-F-010 (клієнт), REQ-F-073, REQ-NF-014 | `f02-client-recovery.test.ts` |
+
+
+## Автоматизовані тести F03
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-019, REQ-F-020, REQ-F-021, REQ-F-022, REQ-F-023, REQ-F-054, REQ-NF-003, REQ-NF-012, REQ-NF-015 | `tests/api/f03-pet-cards.test.ts` |
+| REQ-F-026, REQ-F-027, REQ-F-028, REQ-F-029, REQ-F-080, REQ-NF-015 | `tests/api/f03-pet-proposals.test.ts` |
+| REQ-F-011, REQ-F-034, REQ-F-035, REQ-F-076, REQ-F-079, REQ-F-086 | `tests/api/f03-pet-search-deletion.test.ts` |
+| REQ-F-022, REQ-F-024, REQ-F-028, REQ-NF-003, REQ-NF-015 | `tests/api/f03-pet-verification.test.ts` |
+
+## Автоматизовані тести F04
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-039, REQ-F-040, REQ-F-041, REQ-F-042, REQ-NF-003, REQ-NF-015 | `tests/api/f04-booking.test.ts` |
+| REQ-F-043, REQ-F-044, REQ-F-045, REQ-F-076, REQ-F-078, REQ-F-079, REQ-F-082, REQ-NF-012 | `tests/api/f04-reschedule-cancel.test.ts` |
+| REQ-F-036, REQ-F-037, REQ-F-038, REQ-F-081, REQ-NF-003 | `tests/api/f04-schedules.test.ts` |
+
+## Автоматизовані тести F05
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-054, REQ-F-057, REQ-F-058 | `tests/api/f05-attachments.test.ts` |
+| REQ-F-060, REQ-F-078, REQ-F-083 | `tests/api/f05-history-integrity.test.ts` |
+| REQ-F-054, REQ-F-055, REQ-F-056, REQ-F-060, REQ-F-061, REQ-F-062, REQ-F-063, REQ-F-083 | `tests/api/f05-medical-records.test.ts` |
+| REQ-F-058, REQ-F-059, REQ-F-060 | `tests/api/f05-revisions.test.ts` |
+
+## Автоматизовані тести F06
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-054, REQ-F-064, REQ-F-066, REQ-F-067, REQ-F-071, REQ-F-072, REQ-F-078, REQ-F-079, REQ-F-082, REQ-F-085, REQ-F-086, REQ-NF-014, REQ-NF-015 | `tests/api/f06-recommendations.test.ts` |
+| REQ-F-054, REQ-F-065, REQ-F-084, REQ-NF-015 | `tests/api/f06-referrals.test.ts` |
+| REQ-F-042, REQ-F-043, REQ-F-044, REQ-F-064, REQ-F-068, REQ-F-069, REQ-F-070, REQ-F-071, REQ-F-082 | `tests/api/f06-waiting-list.test.ts` |
+
+## Автоматизовані тести F07
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-030, REQ-F-031, REQ-F-032, REQ-F-033, REQ-NF-003 | `tests/api/f07-pet-events.test.ts` |
+
+## Автоматизовані тести F08
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-041, REQ-F-046, REQ-F-047, REQ-F-048, REQ-F-049, REQ-F-050, REQ-F-051, REQ-F-052, REQ-F-053, REQ-F-082 | `tests/api/f08-status-changes.test.ts` |
+
+## Автоматизовані тести F09
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-F-074, REQ-NF-007, REQ-NF-008, REQ-NF-014 | `tests/unit/f09-backup.test.ts` |
+| REQ-F-074, REQ-NF-008 | `tests/infra/f09-backup-config.test.ts` |
+| REQ-F-074, REQ-NF-007, REQ-NF-008, REQ-NF-009, REQ-NF-014 | `tests/infra/f09-local-backup.test.ts` |
+
+## Автоматизовані тести F10 (`web/`)
+
+Тестові файли — у `web/`; назви тестів містять REQ-ID. Файли `f10-brand*` перевіряють конфігурований бренд за вказівкою Human (21.12.2026), а не окрему вимогу SRS.
+
+| REQ-ID | Тестовий файл |
+|---|---|
+| REQ-NF-001, REQ-NF-015 | `tests/unit/f10-api-client.test.ts` |
+| — (вказівка Human: бренд) | `tests/unit/f10-brand-config.test.ts` |
+| REQ-NF-001 | `tests/unit/f10-design-tokens.test.ts` |
+| REQ-F-002, REQ-NF-010 | `tests/unit/f10-input-rules.test.ts` |
+| REQ-NF-003 | `tests/unit/f10-kyiv-time.test.ts` |
+| REQ-F-018, REQ-F-054, REQ-F-064, REQ-NF-012, REQ-NF-014 | `tests/unit/f10-session-permissions.test.ts` |
+| REQ-NF-001, REQ-NF-014 | `tests/unit/f10-static-guards.test.ts` |
+| REQ-F-004, REQ-F-012, REQ-F-015, REQ-F-016, REQ-F-017, REQ-F-034, REQ-F-036, REQ-F-039, REQ-F-051, REQ-F-054, REQ-F-064, REQ-NF-001, REQ-NF-003, REQ-NF-015 | `tests/component/f10-admin-cabinet.test.tsx` |
+| REQ-F-005, REQ-F-013, REQ-F-018, REQ-NF-011, REQ-NF-012, REQ-NF-014, REQ-NF-015 | `tests/component/f10-auth.test.tsx` |
+| — (вказівка Human: бренд) | `tests/component/f10-brand.test.tsx` |
+| REQ-F-019, REQ-F-021, REQ-F-022, REQ-F-030, REQ-F-039, REQ-F-042, REQ-F-045, REQ-F-054, REQ-NF-003, REQ-NF-015 | `tests/component/f10-client-cabinet.test.tsx` |
+| REQ-NF-001 | `tests/component/f10-home.test.tsx` |
+| REQ-F-003, REQ-F-004, REQ-F-006, REQ-F-014, REQ-NF-006, REQ-NF-010 | `tests/component/f10-registration.test.tsx` |
+| REQ-NF-001 | `tests/component/f10-ui-kit.test.tsx` |
+| REQ-F-030, REQ-F-046, REQ-F-047, REQ-F-048, REQ-F-055, REQ-F-056, REQ-F-057, REQ-NF-003 | `tests/component/f10-vet-cabinet.test.tsx` |
+| REQ-F-004, REQ-F-012, REQ-F-022, REQ-F-039, REQ-F-046, REQ-F-054 | `e2e/f10-flows.spec.ts` |
+| REQ-NF-001, REQ-NF-002 | `e2e/f10-home.spec.ts` |
+| REQ-NF-001, REQ-NF-002 | `e2e/f10-mobile-reach.spec.ts` |
+
+## Стан за результатами регресії (22.12.2026)
+
+Матриця пов’язує вимоги з тестами, але не позначає вимоги виконаними: приймання й validation — за Human (VAL01, G03, G04).
+
+| Перевірка | Результат |
+|---|---|
+| Бекенд, `npm test` (32 файли) | 797 / 797; аналіз журналу: порушень 0 |
+| Інтерфейс, Vitest (`web/`, 17 файлів) | 200 / 200 |
+| Інтерфейс, Playwright (chromium 1280×800, firefox, chromium 375×812) | 41 passed, 4 skipped (перевірка досяжності лише на мобільному профілі), 0 failed |
+| `tsc --noEmit` (корінь і `web/`), `npm run lint:api` | без помилок; контракт 0.2.1 валідний |
+| Відповідність контракту | усі 75 операцій `api/openapi.yaml` мають обробники (аудит F09 і перевірка 22.12.2026); усі операції, що викликає інтерфейс, є в контракті; контракт, SRS і адендуми не змінювалися |
+
+Обмеження, що лишаються відкритими: HTTPS і продуктивність (REQ-NF-004, REQ-NF-005) — V01; реальна доставка SMS — DEP-002; Safari/iOS і реальні Android-пристрої для REQ-NF-001/002 не перевірялися; для OPEN-003 і OPEN-006 прихованих каналів немає.
