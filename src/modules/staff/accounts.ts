@@ -1,20 +1,13 @@
 import type { Handlers } from '../../app.ts';
-import { ApiError, forbidden, invalidRequest, notFound, unauthorized } from '../../shared/errors.ts';
+import { isUniqueViolation } from '../../shared/db.ts';
+import { ApiError, deletionBlocked, forbidden, invalidRequest, notFound, unauthorized } from '../../shared/errors.ts';
+import { isUuid } from '../../shared/input.ts';
 import { requireAdministrator, requireStaff } from '../access/authorization.ts';
 import { endAllStaffSessions } from '../access/sessions.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { PASSWORD_LINK_TTL, issuePasswordLinkRow } from './password-links.ts';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const UNIQUE_VIOLATION = '23505';
-
-/** Ідентифікатор, якого не може бути в БД, означає відсутній ресурс. */
-const isStaffId = (value: string) => UUID.test(value);
-
 const ACCOUNT_COLUMNS = ['id', 'login', 'role', 'blocked'] as const;
-
-const deletionBlocked = (blockingRelations: string[]) =>
-  new ApiError(409, 'deletion_blocked', 'Запис має пов’язані дані і не може бути видалений.', { blockingRelations });
 
 export function createAccountHandlers(deps: ModuleDeps): Handlers {
   return {
@@ -31,7 +24,7 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
         return reply.status(201).send(account);
       } catch (error) {
         // Унікальність логіна без регістру забезпечує індекс БД, зокрема при одночасних запитах.
-        if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
+        if (isUniqueViolation(error)) {
           throw new ApiError(409, 'login_taken', 'Логін уже використовується.');
         }
         throw error;
@@ -42,7 +35,7 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
     async createStaffPasswordLink(request, reply) {
       requireAdministrator(request);
       const { staffId } = request.params as { staffId: string };
-      if (!isStaffId(staffId)) throw notFound();
+      if (!isUuid(staffId)) throw notFound();
       const now = deps.clock.now();
       const link = await deps.db.transaction().execute(async (trx) => {
         // Блокування рядка впорядковує одночасні видачі: чинним лишається одне посилання.
@@ -68,7 +61,7 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
       const actor = requireStaff(request);
       const { staffId } = request.params as { staffId: string };
       if (actor.role !== 'administrator' && actor.id !== staffId) throw forbidden();
-      if (!isStaffId(staffId)) throw notFound();
+      if (!isUuid(staffId)) throw notFound();
       const account = await deps.db.selectFrom('staff_account').select(ACCOUNT_COLUMNS).where('id', '=', staffId).executeTakeFirst();
       if (!account) throw notFound();
       return reply.status(200).send(account);
@@ -82,7 +75,7 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
       const extra = Object.keys(body).find((key) => key !== 'blocked');
       if (extra !== undefined) throw invalidRequest([{ in: 'body', path: `/${extra}`, rule: 'immutable' }]);
       const blocked = body['blocked'] as boolean;
-      if (!isStaffId(staffId)) throw notFound();
+      if (!isUuid(staffId)) throw notFound();
       if (blocked && staffId === actor.id) throw forbidden('self_block_forbidden', 'Не можна заблокувати власний обліковий запис.');
 
       const now = deps.clock.now();
@@ -125,7 +118,7 @@ export function createAccountHandlers(deps: ModuleDeps): Handlers {
       const actor = requireAdministrator(request);
       const { staffId } = request.params as { staffId: string };
       const { reason } = request.query as { reason: string };
-      if (!isStaffId(staffId)) throw notFound();
+      if (!isUuid(staffId)) throw notFound();
       const now = deps.clock.now();
       await deps.db.transaction().execute(async (trx) => {
         const target = await trx

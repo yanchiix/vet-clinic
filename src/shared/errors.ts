@@ -31,3 +31,8 @@ export const invalidRequest = (issues?: ValidationIssue[]) =>
 export const unauthorized = () => new ApiError(401, 'unauthorized', 'Потрібен вхід.');
 export const forbidden = (code = 'forbidden', message = 'Дію заборонено.') => new ApiError(403, code, message);
 export const notFound = () => new ApiError(404, 'not_found', 'Ресурс не знайдено.');
+/** Одноразове посилання прострочене, замінене, використане або чуже. */
+export const linkInvalid = () => new ApiError(410, 'link_invalid', 'Посилання недійсне або його строк дії завершився.');
+/** Фізичне видалення неможливе; перелік перешкод (ADD-002). */
+export const deletionBlocked = (blockingRelations: string[]) =>
+  new ApiError(409, 'deletion_blocked', 'Запис має пов’язані дані і не може бути видалений.', { blockingRelations });

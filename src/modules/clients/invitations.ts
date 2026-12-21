@@ -3,8 +3,9 @@ import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
 import type { Database } from '../../shared/db.ts';
-import { ApiError, invalidRequest } from '../../shared/errors.ts';
-import { hashPassword, isAcceptablePassword } from '../../shared/passwords.ts';
+import { linkInvalid } from '../../shared/errors.ts';
+import { requirePassword } from '../../shared/input.ts';
+import { hashPassword } from '../../shared/passwords.ts';
 import { hashSecretToken, newSecretToken } from '../../shared/tokens.ts';
 import { endAllClientSessions } from '../access/client-sessions.ts';
 import type { ModuleDeps } from '../deps.ts';
@@ -35,16 +36,12 @@ export async function issueInvitationRow(
   return { token, expiresAt: toDate(expiresAt).toISOString() };
 }
 
-const linkInvalid = () => new ApiError(410, 'link_invalid', 'Посилання недійсне або його строк дії завершився.');
-
 export function createClientInvitationHandlers(deps: ModuleDeps): Handlers {
   return {
     // REQ-F-004, REQ-NF-010: клієнт сам установлює пароль до наявного профілю
     async setClientPasswordFromInvitation(request, reply) {
       const { token, password } = request.body as { token: string; password: string };
-      if (!isAcceptablePassword(password)) {
-        throw invalidRequest([{ in: 'body', path: '/password', rule: 'length' }]);
-      }
+      requirePassword(password, '/password');
       const tokenHash = hashSecretToken(token);
       const now = deps.clock.now();
       // Чинне посилання: не використане, не замінене, строк `[створення, створення + 24 год)`.

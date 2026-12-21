@@ -134,6 +134,9 @@ export interface Database {
   login_throttle: LoginThrottleTable;
 }
 
+/** Порушення унікального обмеження PostgreSQL (унікальність забезпечує БД, а не лише код). */
+export const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === '23505';
+
 export function createDb(connectionString: string, maxConnections = 10): Kysely<Database> {
   return new Kysely<Database>({
     dialect: new PostgresDialect({ pool: new pg.Pool({ connectionString, max: maxConnections }) }),

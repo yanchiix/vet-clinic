@@ -2,22 +2,21 @@ import type { Temporal } from '@js-temporal/polyfill';
 import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
-import type { Database } from '../../shared/db.ts';
-import { ApiError, invalidRequest, notFound } from '../../shared/errors.ts';
+import { isUniqueViolation, type Database } from '../../shared/db.ts';
+import { ApiError, invalidRequest, linkInvalid, notFound } from '../../shared/errors.ts';
+import { isUuid, requirePassword, requirePhone } from '../../shared/input.ts';
 import { hashPassword } from '../../shared/passwords.ts';
 import { hashSecretToken, newSecretToken } from '../../shared/tokens.ts';
 import { requireAdministrator } from '../access/authorization.ts';
 import { endAllClientSessions } from '../access/client-sessions.ts';
 import { claimCodeRequest, codeRequested, consumeCode, issueCode, verifyCode } from '../access/sms-codes.ts';
 import type { ModuleDeps } from '../deps.ts';
-import { isUniqueViolation, isUuid, phoneTaken } from './profiles.ts';
-import { requirePassword, requirePhone } from './registration.ts';
+import { phoneTaken } from './profiles.ts';
 
 /** REQ-F-009: посилання діє 24 години від створення; підтвердження номера — до тієї самої межі. */
 export const RECOVERY_LINK_TTL = { hours: 24 } as const;
 const REVIEW_FIELDS = ['clientId', 'result'];
 
-const linkInvalid = () => new ApiError(410, 'link_invalid', 'Посилання недійсне або його строк дії завершився.');
 const phoneNotConfirmed = () => new ApiError(409, 'phone_not_confirmed', 'Спершу підтвердьте новий номер кодом із SMS.');
 
 type RecoveryRow = {

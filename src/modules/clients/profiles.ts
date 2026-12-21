@@ -1,26 +1,17 @@
 import type { FastifyRequest } from 'fastify';
 import type { Handlers } from '../../app.ts';
-import { ApiError, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
-import { normalizePhone } from '../../shared/phone.ts';
+import { isUniqueViolation } from '../../shared/db.ts';
+import { ApiError, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
+import { isUuid, requirePhone } from '../../shared/input.ts';
 import { requireAdministrator } from '../access/authorization.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { CLIENT_INVITATION_TTL, issueInvitationRow } from './invitations.ts';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const UNIQUE_VIOLATION = '23505';
-
-/** Ідентифікатор, якого не може бути в БД, означає відсутній ресурс. */
-export const isUuid = (value: string) => UUID.test(value);
-
 export const phoneTaken = () => new ApiError(409, 'phone_already_registered', 'Цей номер уже належить профілю клієнта.');
-export const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === UNIQUE_VIOLATION;
 
 const PROFILE_COLUMNS = ['id', 'first_name', 'last_name', 'phone', 'email'] as const;
 /** Поля, які змінює звичайне редагування; телефон — лише REQ-F-008 і REQ-F-009 (REQ-F-011). */
 const EDITABLE_FIELDS = ['firstName', 'lastName', 'email'];
-
-const deletionBlocked = (blockingRelations: string[]) =>
-  new ApiError(409, 'deletion_blocked', 'Запис має пов’язані дані і не може бути видалений.', { blockingRelations });
 
 /** Профіль у форматі `ClientProfile`; тварини з’являються з F03 (REQ-F-034). */
 export function toClientProfile(row: { id: string; first_name: string; last_name: string; phone: string; email: string | null }) {
@@ -50,8 +41,7 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
     async createClientProfile(request, reply) {
       requireAdministrator(request);
       const body = request.body as { firstName: string; lastName: string; phone: string; email?: string };
-      const phone = normalizePhone(body.phone);
-      if (!phone) throw invalidRequest([{ in: 'body', path: '/phone', rule: 'format' }]);
+      const phone = requirePhone(body.phone, '/phone');
       try {
         const profile = await deps.db
           .insertInto('client_profile')

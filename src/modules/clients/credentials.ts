@@ -1,12 +1,13 @@
 import type { Handlers } from '../../app.ts';
+import { isUniqueViolation } from '../../shared/db.ts';
 import { forbidden } from '../../shared/errors.ts';
+import { requirePassword, requirePhone } from '../../shared/input.ts';
 import { hashPassword, verifyPassword } from '../../shared/passwords.ts';
 import { endAllClientSessions } from '../access/client-sessions.ts';
 import { requireClient } from '../access/authorization.ts';
 import { claimCodeRequest, codeInvalid, codeRequested, consumeCode, issueCode, verifyCode } from '../access/sms-codes.ts';
 import type { ModuleDeps } from '../deps.ts';
-import { isUniqueViolation, phoneTaken } from './profiles.ts';
-import { requirePassword, requirePhone } from './registration.ts';
+import { phoneTaken } from './profiles.ts';
 
 /** Самостійне відновлення пароля (REQ-F-007) і зміна номера клієнтом (REQ-F-008); обидва завершують сеанси (REQ-F-010). */
 export function createClientCredentialHandlers(deps: ModuleDeps): Handlers {

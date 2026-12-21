@@ -3,8 +3,9 @@ import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
 import type { Database } from '../../shared/db.ts';
-import { ApiError, invalidRequest } from '../../shared/errors.ts';
-import { hashPassword, isAcceptablePassword } from '../../shared/passwords.ts';
+import { linkInvalid } from '../../shared/errors.ts';
+import { requirePassword } from '../../shared/input.ts';
+import { hashPassword } from '../../shared/passwords.ts';
 import { hashSecretToken, newSecretToken } from '../../shared/tokens.ts';
 import { endAllStaffSessions } from '../access/sessions.ts';
 import type { ModuleDeps } from '../deps.ts';
@@ -40,8 +41,6 @@ export async function issuePasswordLinkRow(
   return { token, expiresAt: toDate(expiresAt).toISOString() };
 }
 
-const linkInvalid = () => new ApiError(410, 'link_invalid', 'Посилання недійсне або його строк дії завершився.');
-
 /** Умова чинного посилання: не використане, не замінене, строк `[створення, створення + 24 год)`. */
 function openLink(db: Kysely<Database>, tokenHash: string, now: Temporal.Instant) {
   return db
@@ -58,9 +57,7 @@ export function createPasswordLinkHandlers(deps: ModuleDeps): Handlers {
     // REQ-F-014, REQ-F-010, REQ-NF-010: працівник сам установлює пароль; відновлення завершує сеанси
     async setStaffPasswordFromLink(request, reply) {
       const { token, password } = request.body as { token: string; password: string };
-      if (!isAcceptablePassword(password)) {
-        throw invalidRequest([{ in: 'body', path: '/password', rule: 'length' }]);
-      }
+      requirePassword(password, '/password');
       const tokenHash = hashSecretToken(token);
       const now = deps.clock.now();
       if (!(await openLink(deps.db, tokenHash, now).executeTakeFirst())) throw linkInvalid();

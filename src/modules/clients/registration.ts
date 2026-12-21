@@ -1,22 +1,10 @@
 import type { Handlers } from '../../app.ts';
-import { invalidRequest } from '../../shared/errors.ts';
-import { hashPassword, isAcceptablePassword } from '../../shared/passwords.ts';
-import { normalizePhone } from '../../shared/phone.ts';
+import { isUniqueViolation } from '../../shared/db.ts';
+import { requirePassword, requirePhone } from '../../shared/input.ts';
+import { hashPassword } from '../../shared/passwords.ts';
 import { claimCodeRequest, codeInvalid, codeRequested, consumeCode, issueCode, verifyCode } from '../access/sms-codes.ts';
 import type { ModuleDeps } from '../deps.ts';
-import { isUniqueViolation, phoneTaken, toClientProfile } from './profiles.ts';
-
-/** Номер у тілі запиту: нормалізований або `400` (REQ-F-002). */
-export function requirePhone(value: string, path: string): string {
-  const phone = normalizePhone(value);
-  if (!phone) throw invalidRequest([{ in: 'body', path, rule: 'format' }]);
-  return phone;
-}
-
-/** Пароль за REQ-NF-010 перевіряється до коду: недопустимий пароль не витрачає спробу. */
-export function requirePassword(value: string, path: string): void {
-  if (!isAcceptablePassword(value)) throw invalidRequest([{ in: 'body', path, rule: 'length' }]);
-}
+import { phoneTaken, toClientProfile } from './profiles.ts';
 
 export function createRegistrationHandlers(deps: ModuleDeps): Handlers {
   return {

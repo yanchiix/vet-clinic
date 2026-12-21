@@ -3,9 +3,8 @@ import { sql, type Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
 import type { Database } from '../../shared/db.ts';
-import { invalidRequest } from '../../shared/errors.ts';
 import { verifyPassword } from '../../shared/passwords.ts';
-import { normalizePhone } from '../../shared/phone.ts';
+import { requirePhone } from '../../shared/input.ts';
 import { hashSecretToken, newSecretToken } from '../../shared/tokens.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { getDummyHash, loginDenied, loginLocked } from './credentials.ts';
@@ -60,8 +59,7 @@ export function createClientSessionHandlers(deps: ModuleDeps): Handlers {
     // REQ-F-005, REQ-NF-011: телефон і пароль без SMS-коду; 5 помилок → 15 хвилин
     async createClientSession(request, reply) {
       const body = request.body as { phone: string; password: string };
-      const phone = normalizePhone(body.phone);
-      if (!phone) throw invalidRequest([{ in: 'body', path: '/phone', rule: 'format' }]);
+      const phone = requirePhone(body.phone, '/phone');
       const now = deps.clock.now();
       const key = clientThrottleKey(phone);
       if (await isLocked(deps.db, key, now)) throw loginLocked();
