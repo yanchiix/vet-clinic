@@ -13,6 +13,7 @@
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "db:migrate": "node scripts/migrate.ts",
+    "setup:admin": "node scripts/setup-admin.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "logs:check": "node scripts/logs-check.ts",

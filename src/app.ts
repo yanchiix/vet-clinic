@@ -10,6 +10,7 @@ import type { Database } from './shared/db.ts';
 import { ApiError } from './shared/errors.ts';
 import { errorHandler, notFoundHandler } from './shared/http-errors.ts';
 import type { AppLogger } from './shared/logging.ts';
+import { createModules } from './modules/index.ts';
 
 export type Handlers = Record<string, RouteHandlerMethod>;
 
@@ -19,6 +20,8 @@ export type Actor = { type: 'anonymous' } | { type: 'client'; id: string } | { t
 declare module 'fastify' {
   interface FastifyRequest {
     actor: Actor;
+    /** Ідентифікатор сеансу, яким автентифіковано запит (для виходу). */
+    sessionId: string | undefined;
     errorCode: string | undefined;
   }
   interface FastifyContextConfig {
@@ -42,7 +45,7 @@ function notImplemented(operationId: string): RouteHandlerMethod {
   };
 }
 
-/** До F01 жоден токен не приймається: захищені операції закриті (fail closed). */
+/** Схема без реалізованої перевірки не приймає жодного токена (fail closed). */
 async function denyAll(): Promise<void> {
   throw new ApiError(401, 'unauthorized', 'Потрібен вхід.');
 }
@@ -50,7 +53,8 @@ async function denyAll(): Promise<void> {
 /** Збирає застосунок: маршрути й валідація запитів — з api/openapi.yaml за operationId. */
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const specification = YAML.parse(readFileSync(CONTRACT_PATH, 'utf8'));
-  const handlers = deps.handlers ?? {};
+  const modules = deps.db ? createModules({ db: deps.db, clock: deps.clock }) : undefined;
+  const handlers = { ...modules?.handlers, ...deps.handlers };
   const app = Fastify({
     loggerInstance: deps.logger as FastifyBaseLogger,
     disableRequestLogging: true,
@@ -60,6 +64,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
 
   app.decorateRequest('actor', null as never);
+  app.decorateRequest('sessionId', undefined);
   app.decorateRequest('errorCode', undefined);
   app.addHook('onRequest', async (request) => {
     request.actor = { type: 'anonymous' };
@@ -90,7 +95,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       handler: handlers[operationId] ?? notImplemented(operationId),
       config: { operationId },
     })) as never,
-    securityHandlers: { ClientAuth: denyAll, StaffAuth: denyAll },
+    securityHandlers: { ClientAuth: denyAll, StaffAuth: modules?.securityHandlers.StaffAuth ?? denyAll },
   });
   return app;
 }
