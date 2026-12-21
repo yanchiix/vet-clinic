@@ -108,3 +108,18 @@ G03 Integrity Gate — окремий, ширший контрольний ет�
 - **Decision maker:** Student / Project owner
 - **Decision date:** 2026-12-21
 - **Basis:** `lint:api` — valid, 0 errors, 56 warnings (без нових); Prism smoke 90 PASS, 0 FAIL; повний `npm test` — 510 passed, журнал без порушень.
+
+## Зміни контракту 0.3.0 (ADD-003, об’єднання профілів клієнта)
+
+Підстава: ADD-003 (APPROVED, SPEC-ADDENDUM-GATE: GO, 22.12.2026), REQ-F-087–090, AC-F-087–090, BDD-063–075. Зміни: операції `previewClientMerge` (`GET /clients/{clientId}/merge-preview`) і `mergeClientProfiles` (`POST /clients/{clientId}/merges`); схеми `ClientMergeInput`, `ClientMergeResult`, `ClientMergePreview`, `MergePartyPreview`, `MergeIssue`, `MergeWaitingListItem`; відповідь `MergeConflict`; необов’язкове поле `mergedInto` у `ClientProfile` і елементах `ClientSearchResults`; уточнено описи `getClientProfile` і `searchClients`. Семантика наявних операцій для неархівних профілів не змінюється; версія 0.2.1 → 0.3.0.
+
+Докази: `npm run lint:api` — valid, 0 errors, 56 warnings (без нових); Prism smoke — 101 PASS, 0 FAIL; 77 операцій, у кожної є `x-requirement-ids`. Нові операції не мають обробників до F11 (`501 not_implemented`); тест каркаса `app-skeleton` оновлено з 75 до 77 операцій.
+
+### Human decision (API-GATE, контракт 0.3.0)
+
+- **Decision:** GO
+- **Scope:** контракт 0.3.0: операції `previewClientMerge` і `mergeClientProfiles`, схеми та відповідь `MergeConflict`, поле `mergedInto` (ADD-003)
+- **Decision maker:** Student / Project owner
+- **Decision date:** 2026-12-22
+- **Basis:** `lint:api` — valid, 0 errors, 56 warnings (без нових); Prism smoke 101 PASS, 0 FAIL.
+- **Explicit exclusion:** GO не є TEST-GATE, не дозволяє реалізацію F11 і не закриває G03.

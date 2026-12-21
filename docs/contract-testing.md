@@ -15,7 +15,19 @@
 
 З 21.12.2026 ці версії інструментів зафіксовано в `package.json`: `npm run lint:api`, `npm run mock:api`, `npm run contract:smoke`. Регресія 21.12.2026 після TEST-INFRA (контракт не змінювався): VALID, 0 errors, 56 warnings; smoke 90 PASS, 0 FAIL; порушень схем у відповідях mock — 0.
 
-Обсяг контракту: **49 paths, 75 operations, 75 schemas**; `DELETE` є в 10 сутностях (див. [ADD-002, розділ 6.4](../spec/SRS_Vet_Clinic_v0.1_addendum_002.md#64-підсумкова-матриця-crud)).
+Обсяг контракту 0.2.1: **49 paths, 75 operations, 75 schemas**; `DELETE` є в 10 сутностях (див. [ADD-002, розділ 6.4](../spec/SRS_Vet_Clinic_v0.1_addendum_002.md#64-підсумкова-матриця-crud)).
+
+## Контракт 0.3.0 (ADD-003, 22.12.2026)
+
+API-GATE: GO (Human, 22.12.2026).
+
+| Перевірка | Результат |
+|---|---|
+| `npm run lint:api` | OpenAPI 3.0.3 — VALID; **0 errors; 56 warnings** (без нових) |
+| Prism mock + `npm run contract:smoke` | **101 PASS; 0 FAIL; 101 total** (48 позитивних, 53 негативні); 11 нових випадків для `previewClientMerge` і `mergeClientProfiles`; порушень схем у відповідях Prism немає, порушення запитів лише в навмисно негативних випадках |
+| Обсяг | **51 paths, 77 operations, 81 schemas** |
+
+Prism не обчислює конфлікти й паралельність: їх перевіряють тести F11 (реальна БД). Нові операції до F11 відповідають `501 not_implemented` (загальна відповідь каркаса).
 
 ## Як smoke-тест забезпечує відповідність YAML
 

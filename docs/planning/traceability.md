@@ -4,7 +4,7 @@
 **Baseline:** SRS v0.1 + ADD-001 + ADD-002 (ADD-002 — GO на SPEC-ADDENDUM-GATE 14.11.2026)  
 **Оновлено за ADD-002:** 14.11.2026  
 **Оновлено для етапу планування реалізації:** 17.10.2026  
-**Оновлено за результатами реалізації F01–F10:** 22.12.2026
+**Оновлено за результатами реалізації F01–F10:** 22.12.2026; ADD-003 (SPEC-ADDENDUM-GATE: GO) — 22.12.2026
 
 Цей файл розширює затверджену матрицю простежуваності SRS ідентифікаторами GitHub Issues. Затверджена baseline SRS не змінюється. Наявні зв’язки REQ → AC → BDD відтворено з `spec/SRS_Vet_Clinic_v0.1.tex`; остання колонка містить заплановані GitHub Issues процесу реалізації.
 
@@ -127,6 +127,19 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 - ADD-001 is applied through A01 (#2), T03 (#6), F06 (#13), G03 (#24), and the unchanged baseline identifiers REQ-F-062 / REQ-F-067 / AC-F-067 / BDD-046.
 - G02 PLAN-GATE (#23) is not passed by this file alone; it also requires the completed D02 planning package and human GO/REVISE decision.
 - G04 RELEASE-GATE (#25) is a release-wide control point and is not duplicated in all 95 rows.
+
+## ADD-003 (22.12.2026)
+
+- ADD-003 adds **4** requirements REQ-F-087–REQ-F-090 with AC-F-087–AC-F-090 and BDD-063–BDD-075; baseline IDs are not renumbered.
+- A03 (спека й контракт) і F11 (реалізація й інтерфейс) — тікети; Issues створюються після погодження.
+- Контракт 0.3.0: API-GATE GO (22.12.2026); тестів і реалізації ще немає.
+
+| REQ-ID | AC-ID | BDD-ID | Тікети | Основні вимоги-залежності |
+|---|---|---|---|---|
+| REQ-F-087 | AC-F-087 | BDD-063, 064, 067, 068, 069, 070, 072, 073 | A03, F11 | REQ-F-009, REQ-F-031, REQ-F-042, REQ-F-060 |
+| REQ-F-088 | AC-F-088 | BDD-065, 066, 067, 068, 069, 070, 072 | A03, F11 | REQ-F-054, REQ-F-064, REQ-F-068, REQ-NF-015 |
+| REQ-F-089 | AC-F-089 | BDD-071, 073, 075 | A03, F11 | REQ-F-002, REQ-F-076, REQ-F-086, REQ-NF-012, REQ-NF-014 |
+| REQ-F-090 | AC-F-090 | BDD-074 | A03, F11 | REQ-NF-001, REQ-NF-002, REQ-NF-015 |
 
 ## ADD-002 (14.11.2026)
 
