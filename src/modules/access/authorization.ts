@@ -10,6 +10,13 @@ export function requireStaff(request: FastifyRequest): StaffActor {
   return request.actor;
 }
 
+export type ClientActor = Extract<Actor, { type: 'client' }>;
+
+export function requireClient(request: FastifyRequest): ClientActor {
+  if (request.actor.type !== 'client') throw forbidden();
+  return request.actor;
+}
+
 export function requireAdministrator(request: FastifyRequest): StaffActor {
   const actor = requireStaff(request);
   if (actor.role !== 'administrator') throw forbidden();

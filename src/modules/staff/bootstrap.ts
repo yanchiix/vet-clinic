@@ -15,7 +15,7 @@ export class SetupRejectedError extends Error {}
  * Відмовляє, якщо в системі вже є будь-який робочий обліковий запис; прихованого
  * чи аварійного входу не створює (OPEN-003).
  */
-export async function createFirstAdministrator(deps: ModuleDeps, login: string): Promise<FirstAdministrator> {
+export async function createFirstAdministrator(deps: Pick<ModuleDeps, 'db' | 'clock'>, login: string): Promise<FirstAdministrator> {
   const now = deps.clock.now();
   return deps.db.transaction().execute(async (trx) => {
     await sql`LOCK TABLE staff_account IN SHARE ROW EXCLUSIVE MODE`.execute(trx);

@@ -1,11 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, type RouteHandlerMethod } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Kysely } from 'kysely';
 import YAML from 'yaml';
-import type { SmsGateway } from './integrations/ports.ts';
+import { unavailableSmsGateway, type SmsGateway } from './integrations/ports.ts';
 import type { Clock } from './shared/clock.ts';
 import type { Database } from './shared/db.ts';
 import { ApiError, unauthorized } from './shared/errors.ts';
@@ -57,10 +57,26 @@ async function denyAll(): Promise<void> {
   throw unauthorized();
 }
 
+/** REQ-NF-006: граничне очікування відповіді SMS-сервісу. */
+export const SMS_TIMEOUT_MS = 10_000;
+
+/** Шестизначний код із CSPRNG (DEP-005). */
+const randomSmsCode = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
+
+function smsDeps(deps: AppDeps) {
+  if (!deps.smsCodeSecret) throw new Error('Для модулів потрібен smsCodeSecret (SMS_CODE_SECRET)');
+  return {
+    gateway: deps.sms ?? unavailableSmsGateway,
+    codeSecret: deps.smsCodeSecret,
+    timeoutMs: deps.smsTimeoutMs ?? SMS_TIMEOUT_MS,
+    nextCode: deps.smsCodes ?? randomSmsCode,
+  };
+}
+
 /** Збирає застосунок: маршрути й валідація запитів — з api/openapi.yaml за operationId. */
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const specification = YAML.parse(readFileSync(CONTRACT_PATH, 'utf8'));
-  const modules = deps.db ? createModules({ db: deps.db, clock: deps.clock }) : undefined;
+  const modules = deps.db ? createModules({ db: deps.db, clock: deps.clock, sms: smsDeps(deps) }) : undefined;
   const handlers = { ...modules?.handlers, ...deps.handlers };
   const app = Fastify({
     loggerInstance: deps.logger as FastifyBaseLogger,
@@ -103,7 +119,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       handler: handlers[operationId] ?? notImplemented(operationId),
       config: { operationId },
     })) as never,
-    securityHandlers: { ClientAuth: denyAll, StaffAuth: modules?.securityHandlers.StaffAuth ?? denyAll },
+    securityHandlers: {
+      ClientAuth: modules?.securityHandlers.ClientAuth ?? denyAll,
+      StaffAuth: modules?.securityHandlers.StaffAuth ?? denyAll,
+    },
   });
   return app;
 }

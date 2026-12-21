@@ -16,7 +16,8 @@ const logger = createLogger({
   ]),
 });
 const db = createDb(config.databaseUrl);
-const app = await buildApp({ logger, clock: systemClock, db });
+// SMS-адаптер підключається після DEP-002; до того надсилання відхиляється (REQ-F-073).
+const app = await buildApp({ logger, clock: systemClock, db, smsCodeSecret: config.smsCodeSecret });
 
 const shutdown = async (signal: string) => {
   logger.info({ signal }, 'shutdown');

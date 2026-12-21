@@ -1,9 +1,22 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
+import * as openapiGlue from 'fastify-openapi-glue';
+import type { SecurityError } from 'fastify-openapi-glue';
 import { ApiError, invalidRequest, notFound, unauthorized, type ValidationIssue } from './errors.ts';
+
+/** Клас помилки схем безпеки плагіна (типи плагіна оголошують його лише як тип). */
+const SecurityErrorClass = (openapiGlue as unknown as { SecurityError: abstract new (...args: never[]) => SecurityError }).SecurityError;
 
 /** Зводить будь-яку помилку до задекларованої в контракті відповіді `ApiError`. */
 export function toApiError(error: FastifyError | Error): ApiError {
   if (error instanceof ApiError) return error;
+  if (error instanceof SecurityErrorClass) {
+    // Жодна схема безпеки не пройшла. Чинний токен іншої ролі — 403; збій перевірки
+    // (наприклад, БД) не маскується під 401; інакше — 401.
+    const failures: unknown[] = error.errors ?? [];
+    const unexpected = failures.find((e) => !(e instanceof ApiError));
+    if (unexpected !== undefined) return new ApiError(500, 'internal_error', 'Внутрішня помилка сервера.');
+    return failures.find((e): e is ApiError => e instanceof ApiError && e.statusCode === 403) ?? unauthorized();
+  }
   const err = error as FastifyError & { validationContext?: string };
   if (err.validation) {
     // Лише місце й правило: значення з запиту можуть містити секрети чи персональні дані.

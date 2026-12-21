@@ -1,20 +1,38 @@
 import type { FastifyRequest } from 'fastify';
 import type { Handlers } from '../app.ts';
-import { createSessionHandlers, createStaffAuth } from './access/sessions.ts';
+import { createClientSessionHandlers } from './access/client-sessions.ts';
+import { createAuthHandlers, createSessionHandlers } from './access/sessions.ts';
+import { createClientCredentialHandlers } from './clients/credentials.ts';
+import { createClientInvitationHandlers } from './clients/invitations.ts';
+import { createClientProfileHandlers } from './clients/profiles.ts';
+import { createRecoveryHandlers } from './clients/recovery.ts';
+import { createRegistrationHandlers } from './clients/registration.ts';
 import type { ModuleDeps } from './deps.ts';
 import { createAccountHandlers } from './staff/accounts.ts';
 import { createPasswordLinkHandlers } from './staff/password-links.ts';
 
+type SecurityHandler = (request: FastifyRequest) => Promise<void>;
+
 export interface Modules {
   handlers: Handlers;
   /** Перевірка схем безпеки контракту; відсутня схема лишається закритою (fail closed). */
-  securityHandlers: { StaffAuth?: (request: FastifyRequest) => Promise<void> };
+  securityHandlers: { StaffAuth?: SecurityHandler; ClientAuth?: SecurityHandler };
 }
 
 /** Обробники операцій контракту з усіх модулів (додаються функціональними пакетами). */
 export function createModules(deps: ModuleDeps): Modules {
   return {
-    handlers: { ...createSessionHandlers(deps), ...createPasswordLinkHandlers(deps), ...createAccountHandlers(deps) },
-    securityHandlers: { StaffAuth: createStaffAuth(deps) },
+    handlers: {
+      ...createSessionHandlers(deps),
+      ...createPasswordLinkHandlers(deps),
+      ...createAccountHandlers(deps),
+      ...createClientSessionHandlers(deps),
+      ...createClientProfileHandlers(deps),
+      ...createClientInvitationHandlers(deps),
+      ...createRegistrationHandlers(deps),
+      ...createClientCredentialHandlers(deps),
+      ...createRecoveryHandlers(deps),
+    },
+    securityHandlers: createAuthHandlers(deps),
   };
 }

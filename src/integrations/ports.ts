@@ -12,3 +12,11 @@ export interface SmsGateway {
 export interface Mailer {
   send(to: string, subject: string, text: string): Promise<void>;
 }
+
+/**
+ * Шлюз без налаштованого SMS-сервісу (до DEP-002): кожне надсилання відхиляється,
+ * тож дії з кодом завершуються станом «не підтверджено» (REQ-F-073). Код ніде не виводиться.
+ */
+export const unavailableSmsGateway: SmsGateway = {
+  send: async () => ({ status: 'rejected' }),
+};

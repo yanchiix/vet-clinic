@@ -47,8 +47,86 @@ export interface DeletionTrailTable {
   reason: string;
 }
 
+export interface ClientProfileTable {
+  id: Generated<string>;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  email: string | null;
+  password_hash: string | null;
+  created_at: Timestamp;
+}
+
+export interface ClientInvitationTable {
+  id: Generated<string>;
+  client_id: string;
+  token_hash: string;
+  created_at: Timestamp;
+  expires_at: Timestamp;
+  used_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+}
+
+export interface ClientSessionTable {
+  id: Generated<string>;
+  client_id: string;
+  token_hash: string;
+  created_at: Timestamp;
+  last_seen_at: Timestamp;
+  ended_at: Timestamp | null;
+}
+
+export type SmsCodePurpose = 'registration' | 'password_reset' | 'phone_change' | 'recovery';
+
+/** Дані самостійної реєстрації до підтвердження номера (REQ-F-003). */
+export interface PendingRegistration {
+  firstName: string;
+  lastName: string;
+  email: string | null;
+}
+
+export interface SmsCodeTable {
+  id: Generated<string>;
+  purpose: SmsCodePurpose;
+  subject: string;
+  phone: string;
+  code_hmac: string;
+  registration: ColumnType<PendingRegistration | null, string | null, string | null>;
+  created_at: Timestamp;
+  expires_at: Timestamp;
+  failed_attempts: Generated<number>;
+  used_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+}
+
+export interface SmsCodeRequestTable {
+  purpose: SmsCodePurpose;
+  subject: string;
+  last_requested_at: Timestamp;
+}
+
+export interface ClientAccessRecoveryTable {
+  id: Generated<string>;
+  client_id: string;
+  administrator_id: string;
+  result: 'positive' | 'negative';
+  reviewed_at: Timestamp;
+  link_token_hash: string | null;
+  link_expires_at: Timestamp | null;
+  link_used_at: Timestamp | null;
+  revoked_at: Timestamp | null;
+  confirmed_phone: string | null;
+  phone_confirmed_at: Timestamp | null;
+}
+
 /** Схема БД; таблиці додаються міграціями разом із функціональними пакетами. */
 export interface Database {
+  client_access_recovery: ClientAccessRecoveryTable;
+  sms_code: SmsCodeTable;
+  sms_code_request: SmsCodeRequestTable;
+  client_invitation: ClientInvitationTable;
+  client_profile: ClientProfileTable;
+  client_session: ClientSessionTable;
   deletion_trail: DeletionTrailTable;
   staff_account: StaffAccountTable;
   staff_password_link: StaffPasswordLinkTable;
