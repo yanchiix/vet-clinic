@@ -8,7 +8,7 @@ const apiPaths = ['/auth', '/clients', '/client-access-recoveries', '/staff-acco
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true, proxy: Object.fromEntries(apiPaths.map((p) => [p, { target, changeOrigin: false }])) },
+  server: { port: Number(process.env['WEB_PORT'] ?? 5173), strictPort: true, proxy: Object.fromEntries(apiPaths.map((p) => [p, { target, changeOrigin: false }])) },
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.{ts,tsx}'],
