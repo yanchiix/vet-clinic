@@ -3,3 +3,6 @@ node_modules/
 var/
 coverage/
 /*.docx
+dist/
+test-results/
+playwright-report/
