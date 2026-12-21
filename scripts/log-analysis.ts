@@ -15,7 +15,12 @@ export interface LogSummary {
 }
 
 const PINO_LEVELS: Record<number, string> = { 10: 'trace', 20: 'debug', 30: 'info', 40: 'warn', 50: 'error', 60: 'fatal' };
-const PHONE = /(?<!\d)(?:\+|%2B)?380\d{9}(?!\d)/i;
+/**
+ * Номер +380XXXXXXXXX: з «+» чи «%2B» — будь-де; без префікса — лише окремим значенням,
+ * не як частина ідентифікатора, шістнадцяткового рядка чи числа (наприклад, остання група
+ * UUID requestId «…-380642861346» не є номером).
+ */
+const PHONE = /(?:\+|%2B)380\d{9}(?!\d)|(?<![\w.-])380\d{9}(?!\w)/i;
 const BEARER = /Bearer\s+[A-Za-z0-9\-._~+/]+=*/;
 const SENSITIVE = new Set(SENSITIVE_LOG_KEYS.map((k) => k.toLowerCase()));
 
