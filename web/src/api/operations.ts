@@ -14,6 +14,8 @@ export const OPERATIONS_USED = {
   createClientProfile: { method: 'POST', path: '/clients' },
   createClientInvitation: { method: 'POST', path: '/clients/{clientId}/invitations' },
   searchClients: { method: 'GET', path: '/clients/search' },
+  previewClientMerge: { method: 'GET', path: '/clients/{clientId}/merge-preview' },
+  mergeClientProfiles: { method: 'POST', path: '/clients/{clientId}/merges' },
   searchPets: { method: 'GET', path: '/pets' },
   getPet: { method: 'GET', path: '/pets/{petId}' },
   createPet: { method: 'POST', path: '/pets' },

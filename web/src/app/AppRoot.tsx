@@ -8,6 +8,7 @@ import { PublicShell } from '../components/layout/PublicShell.tsx';
 import { DEFAULT_BRAND, loadBrand, type BrandConfig } from '../config/brand.ts';
 import { AdminAppointmentForm, AdminAppointments } from '../pages/admin/Appointments.tsx';
 import { AdminClientForm, AdminHome } from '../pages/admin/Clients.tsx';
+import { AdminClientMerge } from '../pages/admin/ClientMerge.tsx';
 import { AdminPetCard, AdminPets } from '../pages/admin/Pets.tsx';
 import { AdminSchedule } from '../pages/admin/Schedule.tsx';
 import { AdminStaff } from '../pages/admin/Staff.tsx';
@@ -109,6 +110,7 @@ export function AppRoot({ fetchImpl, initialEntries, sessionStore, brand: inject
         <Route element={<CabinetShell />}>
           <Route path="staff/admin" element={<AdminHome />} />
           <Route path="staff/admin/clients/new" element={<AdminClientForm />} />
+          <Route path="staff/admin/clients/merge" element={<AdminClientMerge />} />
           <Route path="staff/admin/pets" element={<AdminPets />} />
           <Route path="staff/admin/pets/:petId" element={<AdminPetCard />} />
           <Route path="staff/admin/appointments" element={<AdminAppointments />} />

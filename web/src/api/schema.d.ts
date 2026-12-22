@@ -219,7 +219,7 @@ export interface paths {
         };
         /**
          * Отримати профіль клієнта
-         * @description Доступ надається відповідно до прав клієнта або працівника; медичні дані сюди не включаються. Подання профілю містить перелік пов’язаних карток тварин.
+         * @description Доступ надається відповідно до прав клієнта або працівника; медичні дані сюди не включаються. Подання профілю містить перелік пов’язаних карток тварин. Архівний профіль (після об’єднання, REQ-F-089) повертається лише адміністратору з mergedInto; для ветеринара — 404.
          */
         get: operations["getClientProfile"];
         put?: never;
@@ -236,6 +236,50 @@ export interface paths {
          * @description Телефон змінюється лише окремою підтвердженою процедурою; ветеринар не може редагувати профіль.
          */
         patch: operations["updateClientProfile"];
+        trace?: never;
+    };
+    "/clients/{clientId}/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientId: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Переглянути наслідки об’єднання профілів
+         * @description Лише адміністратор. clientId — залишуваний профіль, duplicateClientId — профіль-дубль. Дані не змінюються й слід не створюється. Відповідь містить лише організаційні дані (REQ-F-054, REQ-F-064): діагнозів, описів і результатів немає. Блокувальні конфлікти та застереження передаються в тілі 200, щоб інтерфейс міг їх показати. previewDigest — відбиток показаного стану для підтвердження в mergeClientProfiles.
+         */
+        get: operations["previewClientMerge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{clientId}/merges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientId: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Об’єднати профіль-дубль із залишуваним профілем
+         * @description Лише адміністратор; операція незворотна. clientId — залишуваний профіль. Усі картки тварин і прийоми профілю-дубля переходять до залишуваного профілю в одній транзакції; медичні записи, рекомендації, направлення й історія статусів не змінюються. Профіль-дубль архівується (mergedInto), його номер лишається зарезервованим, сеанси, посилання й SMS-коди анулюються. Потрібні причина, результат перевірки документа при особистому зверненні, previewDigest і idempotencyKey; підтвердження незворотності (confirmIrreversible = true) потрібне лише при documentCheckResult = positive. При documentCheckResult = negative об’єднання не виконується (409 identity_not_confirmed), зберігається лише запис про результат. Якщо стан змінився після перегляду, повертається 409 merge_preview_stale. Паралельні й перехресні об’єднання завершуються рівно одним успіхом. Повтор із тим самим idempotencyKey повертає збережений результат.
+         */
+        post: operations["mergeClientProfiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/clients/{clientId}/invitations": {
@@ -471,7 +515,7 @@ export interface paths {
         };
         /**
          * Шукати клієнтів
-         * @description Пошук за повним нормалізованим телефоном або частиною імені чи прізвища без урахування регістру.
+         * @description Пошук за повним нормалізованим телефоном або частиною імені чи прізвища без урахування регістру. Архівний профіль (REQ-F-089) повертається лише адміністратору й лише за повним номером, з mergedInto.
          */
         get: operations["searchClients"];
         put?: never;
@@ -1248,8 +1292,80 @@ export interface components {
             phone: string;
             /** Format: email */
             email?: string | null;
+            /** @description Ідентифікатор залишуваного профілю, якщо цей профіль архівовано після об’єднання (REQ-F-089). */
+            mergedInto?: string | null;
             /** @description Пов’язані картки, доступні цьому запитувачу за REQ-F-034. */
             pets: components["schemas"]["PetSummary"][];
+        };
+        ClientMergeInput: {
+            /** @description Профіль-дубль, який буде архівовано. */
+            duplicateClientId: string;
+            reason: string;
+            /**
+             * @description Результат перевірки документа при особистому зверненні (REQ-F-009); копія й реквізити не зберігаються.
+             * @enum {string}
+             */
+            documentCheckResult: "positive" | "negative";
+            /** @description Явне підтвердження незворотної операції. Обов’язкове й має бути true лише при documentCheckResult = positive, коли об’єднання справді виконується. При negative підтвердження не потрібне; якщо передане, не впливає на результат. */
+            confirmIrreversible?: boolean;
+            /** @description Відбиток стану з previewClientMerge. */
+            previewDigest: string;
+            /** @description Ідентифікує повтор тієї самої спроби за REQ-F-042. */
+            idempotencyKey: string;
+        } & ({
+            /** @enum {unknown} */
+            documentCheckResult?: "positive";
+            /** @enum {unknown} */
+            confirmIrreversible: true;
+        } | {
+            /** @enum {unknown} */
+            documentCheckResult?: "negative";
+        });
+        ClientMergeResult: {
+            keptClientId: string;
+            duplicateClientId: string;
+            /** Format: date-time */
+            mergedAt: string;
+            movedPets: number;
+            movedAppointments: number;
+        };
+        MergePartyPreview: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            phone: string;
+            hasPassword: boolean;
+            archived: boolean;
+        };
+        MergeIssue: {
+            /** @description Конфлікти (блокують): merge_same_profile, merge_profile_archived, merge_access_recovery_open. Застереження (не блокують): kept_without_access, possible_duplicate_pets, waiting_list_with_appointment. */
+            code: string;
+            message: string;
+        };
+        /** @description Організаційні поля рекомендації за REQ-F-064; діагнозів і лікування немає. */
+        MergeWaitingListItem: {
+            recommendationId: string;
+            petId: string;
+            petName: string;
+            /** Format: date */
+            recommendedDate?: string | null;
+            relativeDays?: number | null;
+            bookingGuidance?: string | null;
+            hasLinkedAppointment: boolean;
+        };
+        ClientMergePreview: {
+            keptClient: components["schemas"]["MergePartyPreview"];
+            duplicateClient: components["schemas"]["MergePartyPreview"];
+            /** @description Картки профілю-дубля, які переходять. */
+            pets: components["schemas"]["PetSummary"][];
+            /** @description Кількість прийомів профілю-дубля за статусами, що переходять. */
+            appointmentsByStatus: {
+                [key: string]: number;
+            };
+            waitingListItems: components["schemas"]["MergeWaitingListItem"][];
+            conflicts: components["schemas"]["MergeIssue"][];
+            warnings: components["schemas"]["MergeIssue"][];
+            previewDigest: string;
         };
         PetSummary: {
             id: string;
@@ -1324,6 +1440,8 @@ export interface components {
                 firstName: string;
                 lastName: string;
                 phone: string;
+                /** @description Лише для архівного профілю в пошуку адміністратора за повним номером (REQ-F-089). */
+                mergedInto?: string | null;
             }[];
         };
         PetCreate: {
@@ -1972,6 +2090,15 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
+        /** @description Об’єднання не виконано, дані не змінено (крім запису про негативну перевірку документа) */
+        MergeConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
         /** @description Тимчасове блокування входу після повторних помилок */
         RateLimited: {
             headers: {
@@ -2421,6 +2548,68 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            default: components["responses"]["UnexpectedError"];
+        };
+    };
+    previewClientMerge: {
+        parameters: {
+            query: {
+                /** @description Ідентифікатор профілю-дубля. */
+                duplicateClientId: string;
+            };
+            header?: never;
+            path: {
+                clientId: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Наслідки об’єднання */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientMergePreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["UnexpectedError"];
+        };
+    };
+    mergeClientProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientId: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientMergeInput"];
+            };
+        };
+        responses: {
+            /** @description Профілі об’єднано (або повернуто збережений результат повтору) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientMergeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["MergeConflict"];
             default: components["responses"]["UnexpectedError"];
         };
     };

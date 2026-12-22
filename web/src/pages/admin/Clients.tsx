@@ -61,9 +61,14 @@ export function AdminHome() {
         title="Кабінет адміністратора"
         lead="Клієнти, облікові записи, розклад і записи на прийом."
         actions={
-          <ButtonLink to="/staff/admin/clients/new" variant="secondary">
-            Новий клієнт
-          </ButtonLink>
+          <>
+            <ButtonLink to="/staff/admin/clients/merge" variant="secondary">
+              Об’єднати профілі
+            </ButtonLink>
+            <ButtonLink to="/staff/admin/clients/new" variant="secondary">
+              Новий клієнт
+            </ButtonLink>
+          </>
         }
       />
       <section aria-labelledby="search-title" className="stack-sm">
