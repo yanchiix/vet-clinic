@@ -1,7 +1,7 @@
 # Архітектура та технологічний стек
 
 **Статус:** погоджено Human 21.12.2026 (стек, архітектура, DEP-005).
-**Нормативна основа:** SRS v0.1 + ADD-001 + ADD-002, `api/openapi.yaml` 0.2.0. Документ фіксує рішення реалізації; він не змінює вимог.
+**Нормативна основа:** SRS v0.1 + ADD-001…003, `api/openapi.yaml` 0.3.0. Документ фіксує рішення реалізації; він не змінює вимог.
 
 ## 1. Стек
 
@@ -14,7 +14,8 @@
 | Час | `@js-temporal/polyfill`, зона Europe/Kyiv | `disambiguation: 'reject'` реалізує REQ-NF-003 |
 | Журнал | pino (JSON lines) | Структурований журнал дій, маскування секретів |
 | Тести | Vitest; HTTP через `fastify.inject`; реальна PostgreSQL; Ajv-перевірка відповідей за YAML | Обмеження, конкурентність і контракт перевіряються на реальному backend |
-| UI (F10) | React + Vite, типи з OpenAPI, Playwright | Рішення уточнюється на старті F10 |
+| UI (F10, F11) | React + React Router + Vite, типи з OpenAPI, Playwright | Окремий пакет `web/` |
+| Стиль коду | Biome у Docker | [`coding-convention.md`](coding-convention.md) |
 
 Версії фіксуються в `package.json` і `package-lock.json`.
 
@@ -41,8 +42,8 @@ src/
   config.ts         конфігурація з оточення
   shared/           errors (ApiError), clock, logging, db
   integrations/     інтерфейси SMS, email, сховища файлів
-  modules/<area>/   routes (operationId → handler) · service (сценарії, транзакції, права)
-                    · rules (чисті правила) · repo (SQL)
+  modules/<area>/   файли за сценаріями: фабрика `create…Handlers` (operationId → обробник),
+                    перевірки прав, транзакції та запити Kysely
 db/migrations/
 tests/ infra/ · unit/ · api/ · contract/ · support/
 ```
@@ -54,6 +55,7 @@ tests/ infra/ · unit/ · api/ · contract/ · support/
 | `pets` — картки, пропозиції, смерть і опіка | F03, F07 |
 | `scheduling` — розклад, слоти, прийоми, статуси, історичне внесення | F04, F08 |
 | `medical` — записи, версії, вкладення, процедури | F05 |
+| `clients/merge` — об’єднання дубльованих профілів | F11 |
 | `care-plans` — рекомендації, направлення, список очікування | F06 |
 | `operations` — резервування, технічний лист | F09 |
 
