@@ -1,6 +1,6 @@
 # Підсумок SDD-циклу (22.12.2026)
 
-Документ підсумовує цикл для FINAL-GATE. **Рішення FINAL-GATE не ухвалено.** Докладні записи — у [журналі проєкту](project-journal.md) і [журналі TDD](tdd-journal.md).
+Документ підсумовує цикл. **FINAL-GATE: GO** для локальної демонстраційної реалізації (Human, 22.12.2026). Докладні записи — у [журналі проєкту](project-journal.md) і [журналі TDD](tdd-journal.md).
 
 ## Перебіг
 
@@ -25,6 +25,7 @@
 | TEST-GATE дефекту картки тварини клієнта | GO | [журнал TDD](tdd-journal.md), F10 |
 | TEST-GATE дефекту розкладу | GO | [журнал TDD](tdd-journal.md), F10 |
 | Ручні сценарії FV-01…FV-03 | PASS | [`final-gate.md`](../docs/planning/final-gate.md) §6 |
+| FINAL-GATE | GO: «FINAL-GATE: GO для локальної демонстраційної реалізації з урахуванням задокументованих обмежень. Підтверджую відповідність системи початковому задуму в межах перевірених мною сценаріїв.» | [`final-gate.md`](../docs/planning/final-gate.md) §7 |
 | Human Validation | погоджено в межах перевірених сценаріїв | [`validation-f11-client-merge.md`](../docs/validation-f11-client-merge.md) |
 | Контрольна точка | GO для локальної демонстраційної реалізації | [`checkpoint-2026-12-22.md`](checkpoint-2026-12-22.md) |
 
@@ -36,4 +37,4 @@
 
 ## Відкрите
 
-FINAL-GATE, G03, G04; DEP-001…004, OPEN-003, OPEN-006; реальні SMS/email, HTTPS, продуктивність, резервна інфраструктура не перевірені. Повний перелік — [`final-gate.md`](../docs/planning/final-gate.md) §5. Тег фінальної версії створюється лише після FINAL-GATE.
+G03, G04; DEP-001…004, OPEN-003, OPEN-006; реальні SMS/email, HTTPS, продуктивність, резервна інфраструктура не перевірені. Повний перелік — [`final-gate.md`](../docs/planning/final-gate.md) §5. Фінальна версія — тег `v1.0.0-demo`.
