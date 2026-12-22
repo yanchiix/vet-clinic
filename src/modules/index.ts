@@ -4,6 +4,7 @@ import { createClientSessionHandlers } from './access/client-sessions.ts';
 import { createAuthHandlers, createSessionHandlers } from './access/sessions.ts';
 import { createClientCredentialHandlers } from './clients/credentials.ts';
 import { createClientInvitationHandlers } from './clients/invitations.ts';
+import { createClientMergeHandlers } from './clients/merge.ts';
 import { createClientProfileHandlers } from './clients/profiles.ts';
 import { createRecoveryHandlers } from './clients/recovery.ts';
 import { createRegistrationHandlers } from './clients/registration.ts';
@@ -39,6 +40,7 @@ export function createModules(deps: ModuleDeps): Modules {
       ...createClientSessionHandlers(deps),
       ...createClientProfileHandlers(deps),
       ...createClientInvitationHandlers(deps),
+      ...createClientMergeHandlers(deps),
       ...createRegistrationHandlers(deps),
       ...createClientCredentialHandlers(deps),
       ...createRecoveryHandlers(deps),
