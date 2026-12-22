@@ -290,3 +290,4 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 | REQ-F-054, REQ-F-064, REQ-F-088 | `tests/api/f11-client-merge-preview.test.ts` |
 | REQ-F-002, REQ-F-054, REQ-F-076, REQ-F-089, REQ-NF-014 | `tests/api/f11-archived-profile.test.ts` |
 | REQ-F-042, REQ-F-054, REQ-F-090, REQ-NF-001, REQ-NF-014, REQ-NF-015 | `web/tests/component/f11-merge.test.tsx` |
+| REQ-F-087, REQ-F-089, REQ-F-090, REQ-NF-001, REQ-NF-002 | `web/e2e/f11-merge.spec.ts` |

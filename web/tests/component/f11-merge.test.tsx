@@ -290,6 +290,82 @@ describe('F11 REQ-F-090 підтвердження незворотної опе
   });
 });
 
+describe('F11 REQ-F-090 негативна перевірка документа (окрема дія)', () => {
+  const negativeApi = (extra: Record<string, Handler> = {}) =>
+    adminApi({ 'POST /clients/:id/merges': { status: 409, body: { code: 'identity_not_confirmed', message: 'Особу не підтверджено.' } }, ...extra });
+
+  it('AC-F-090 / BDD-073: «Зафіксувати негативну перевірку» доступна лише з причиною й вибором «Особу не підтверджено»', async () => {
+    const api = negativeApi();
+    const { user } = renderAs('administrator', api, PATH);
+    await openPreview(user);
+    const button = screen.getByRole('button', { name: 'Зафіксувати негативну перевірку' });
+    expect(button).toBeDisabled();
+    await user.type(screen.getByLabelText('Причина об’єднання'), 'Особу не підтверджено при зверненні');
+    expect(button).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: /Документ перевірено/ }));
+    expect(button).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: /Особу не підтверджено/ }));
+    expect(button).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Об’єднати профілі' })).toBeDisabled();
+  });
+
+  it('AC-F-090 / BDD-073: дія без діалогу незворотності надсилає результат negative; показується, що об’єднання не виконано', async () => {
+    const api = negativeApi();
+    const { user } = renderAs('administrator', api, PATH);
+    await openPreview(user);
+    await user.type(screen.getByLabelText('Причина об’єднання'), 'Особу не підтверджено при зверненні');
+    await user.click(screen.getByRole('radio', { name: /Особу не підтверджено/ }));
+    await user.click(screen.getByRole('button', { name: 'Зафіксувати негативну перевірку' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/Об’єднання не виконано/);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const posts = api.callsTo('POST', '/clients/c-kept/merges');
+    expect(posts).toHaveLength(1);
+    // confirmIrreversible: true потрібне за схемою контракту ClientMergeInput для будь-якого результату.
+    expect(posts[0]?.body).toEqual({
+      duplicateClientId: DUP.id,
+      reason: 'Особу не підтверджено при зверненні',
+      documentCheckResult: 'negative',
+      confirmIrreversible: true,
+      previewDigest: 'digest-1',
+      idempotencyKey: expect.stringMatching(/\S+/),
+    });
+    expect(screen.queryByText(/Профілі об’єднано/)).toBeNull();
+  });
+
+  it('AC-F-090 / REQ-F-042: подвійне натискання «Зафіксувати негативну перевірку» надсилає один запит', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const api = negativeApi({
+      'POST /clients/:id/merges': async () => {
+        await gate;
+        return { status: 409, body: { code: 'identity_not_confirmed', message: 'Особу не підтверджено.' } };
+      },
+    });
+    const { user } = renderAs('administrator', api, PATH);
+    await openPreview(user);
+    await user.type(screen.getByLabelText('Причина об’єднання'), 'Особу не підтверджено при зверненні');
+    await user.click(screen.getByRole('radio', { name: /Особу не підтверджено/ }));
+    await user.dblClick(screen.getByRole('button', { name: 'Зафіксувати негативну перевірку' }));
+    expect(api.callsTo('POST', /merges/)).toHaveLength(1);
+    release();
+    expect(await screen.findByRole('status')).toHaveTextContent(/Об’єднання не виконано/);
+    expect(api.callsTo('POST', /merges/)).toHaveLength(1);
+  });
+
+  it('AC-F-090 / REQ-NF-014: причина негативної перевірки не потрапляє в постійне сховище браузера', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    const api = negativeApi();
+    const { user } = renderAs('administrator', api, PATH);
+    await openPreview(user);
+    await user.type(screen.getByLabelText('Причина об’єднання'), 'Таємна-причина-888');
+    await user.click(screen.getByRole('radio', { name: /Особу не підтверджено/ }));
+    await user.click(screen.getByRole('button', { name: 'Зафіксувати негативну перевірку' }));
+    await screen.findByRole('status');
+    expect(setItem.mock.calls.flat().join(' ')).not.toContain('Таємна-причина-888');
+    setItem.mockRestore();
+  });
+});
+
 describe('F11 REQ-F-090 сховище браузера і доступність', () => {
   it('AC-F-090 / REQ-NF-014: введені дані не потрапляють у localStorage, sessionStorage та IndexedDB', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
