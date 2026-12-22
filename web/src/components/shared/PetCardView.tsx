@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../app/context.tsx';
-import type { Items, MedicalRecord, Pet } from '../../api/types.ts';
+import type { Items, MedicalRecord, Pet, Recommendation, Referral } from '../../api/types.ts';
 import { formatKyivDate, kyivDateOf } from '../../lib/time.ts';
 import { errorText, useResource } from '../../lib/useResource.ts';
 import { Alert } from '../ui/Alert.tsx';
@@ -15,6 +15,9 @@ type Role = 'client' | 'veterinarian' | 'administrator';
 type PetData = Partial<Pet> & { id: string; name: string; species: string };
 
 const BACK: Record<Role, string> = { client: '/cabinet', veterinarian: '/staff/vet/pets', administrator: '/staff/admin/pets' };
+
+/** Календарна дата `YYYY-MM-DD` у показі інтерфейсу; полудень UTC не зсуває добу за Києвом. */
+const dateOnly = (date: string) => formatKyivDate(`${date}T12:00:00Z`);
 
 function AttachmentButton({ recordId, versionId, attachmentId, label }: { recordId: string; versionId: string; attachmentId: string; label: string }) {
   const { api } = useApp();
@@ -140,8 +143,8 @@ export function PetCardView({ petId, role }: { petId: string; role: Role }) {
   const medical = role !== 'administrator';
   const pet = useResource(() => api.call<PetData>('getPet', { path: { petId } }), [petId]);
   const records = useResource(() => api.call<Items<MedicalRecord>>('listPetMedicalRecords', { path: { petId } }), [petId], medical);
-  const recommendations = useResource(() => api.call<Items<{ id: string; text?: string; title?: string; status?: string }>>('listPetRecommendations', { path: { petId } }), [petId], role === 'client');
-  const referrals = useResource(() => api.call<Items<{ id: string; reason?: string; status?: string }>>('listPetReferrals', { path: { petId } }), [petId], role === 'client');
+  const recommendations = useResource(() => api.call<Items<Recommendation>>('listPetRecommendations', { path: { petId } }), [petId], role === 'client');
+  const referrals = useResource(() => api.call<Items<Referral>>('listPetReferrals', { path: { petId } }), [petId], role === 'client');
   const [deathOpen, setDeathOpen] = useState(false);
   const data = pet.data;
 
@@ -212,8 +215,15 @@ export function PetCardView({ petId, role }: { petId: string; role: Role }) {
               <ul className="list">
                 {recommendations.data?.items.map((r) => (
                   <li key={r.id}>
-                    <span>{r.text ?? r.title ?? 'Рекомендація'}</span>
-                    {r.status ? <span className="badge">{r.status}</span> : null}
+                    <div className="list__main">
+                      <strong>{r.recommendationText}</strong>
+                      <span className="list__meta">
+                        {r.format} · {dateOnly(r.recommendedDate)}
+                      </span>
+                      {r.homeInstruction ? <span>Інструкція: {r.homeInstruction}</span> : null}
+                      {r.bookingGuidance ? <span>Рекомендація щодо запису: {r.bookingGuidance}</span> : null}
+                    </div>
+                    {r.canceled ? <span className="badge badge--muted">Скасована</span> : null}
                   </li>
                 ))}
               </ul>
@@ -225,8 +235,14 @@ export function PetCardView({ petId, role }: { petId: string; role: Role }) {
               <ul className="list">
                 {referrals.data?.items.map((r) => (
                   <li key={r.id}>
-                    <span>{r.reason ?? 'Направлення'}</span>
-                    {r.status ? <span className="badge">{r.status}</span> : null}
+                    <div className="list__main">
+                      <strong>{r.prescribed}</strong>
+                      <span className="list__meta">
+                        {r.direction} · {dateOnly(r.issuedDate)}
+                      </span>
+                      {r.institution ? <span>Установа: {r.institution}</span> : null}
+                    </div>
+                    {r.annulled ? <span className="badge badge--muted">Анульоване</span> : null}
                   </li>
                 ))}
               </ul>

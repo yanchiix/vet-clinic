@@ -8,6 +8,8 @@ export type ClientProfile = S['ClientProfile'];
 export type PetSummary = S['PetSummary'];
 export type Pet = S['Pet'];
 export type PasswordLink = S['PasswordLink'];
+export type Recommendation = S['Recommendation'];
+export type Referral = S['Referral'];
 export type Slot = S['AppointmentSlotList']['items'][number];
 export interface Items<T> {
   items: T[];
