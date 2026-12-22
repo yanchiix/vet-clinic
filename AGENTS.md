@@ -5,9 +5,9 @@
 
 ## Джерела істини (у порядку пріоритету)
 
-1. `spec/SRS_Vet_Clinic_v0.1.tex` + `spec/SRS_Vet_Clinic_v0.1_addendum_001.md` + `..._addendum_002.md` — затверджені вимоги (REQ/AC/BDD, OPEN, DEP).
-2. `api/openapi.yaml` 0.2.0 — затверджений API-контракт (API-GATE: GO).
-3. `docs/planning/implementation-plan.md`, `traceability.md`, `risk-register.md`; GitHub Issues #1–#26.
+1. `spec/SRS_Vet_Clinic_v0.1.tex` + `spec/SRS_Vet_Clinic_v0.1_addendum_001.md` + `..._addendum_002.md` + `..._addendum_003.md` — затверджені вимоги (REQ/AC/BDD, OPEN, DEP).
+2. `api/openapi.yaml` 0.3.0 — затверджений API-контракт (API-GATE: GO).
+3. `docs/planning/implementation-plan.md`, `traceability.md`, `risk-register.md`; GitHub Issues #1–#28.
 4. `docs/git-workflow.md`, `logs/project-journal.md`.
 
 Перед роботою звір актуальний стан цих артефактів (risk AI-04). Не повторюй завершені етапи без обґрунтування.
