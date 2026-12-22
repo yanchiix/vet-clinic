@@ -320,12 +320,11 @@ describe('F11 REQ-F-090 негативна перевірка документа
     expect(screen.queryByRole('dialog')).toBeNull();
     const posts = api.callsTo('POST', '/clients/c-kept/merges');
     expect(posts).toHaveLength(1);
-    // confirmIrreversible: true потрібне за схемою контракту ClientMergeInput для будь-якого результату.
+    // Для negative підтвердження незворотності не потрібне й не надсилається (контракт 0.3.0, уточнення API-GATE).
     expect(posts[0]?.body).toEqual({
       duplicateClientId: DUP.id,
       reason: 'Особу не підтверджено при зверненні',
       documentCheckResult: 'negative',
-      confirmIrreversible: true,
       previewDigest: 'digest-1',
       idempotencyKey: expect.stringMatching(/\S+/),
     });

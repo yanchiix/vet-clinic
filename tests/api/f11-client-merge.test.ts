@@ -214,9 +214,9 @@ describe('F11 REQ-F-087 об’єднання профілів клієнта', 
   });
 
   describe('REQ-F-087 негативна перевірка документа', () => {
-    it('BDD-073: результат negative — 409 identity_not_confirmed; дані без змін, зберігається лише запис про результат', async () => {
+    it('BDD-073: результат negative без confirmIrreversible — 409 identity_not_confirmed; дані без змін, зберігається лише запис про результат', async () => {
       const trailBefore = await mergeTrailRows();
-      const { res } = await previewThenMerge(t, w.admin.token, w.kept.id, w.dup.id, { documentCheckResult: 'negative' });
+      const { res } = await previewThenMerge(t, w.admin.token, w.kept.id, w.dup.id, { documentCheckResult: 'negative', confirmIrreversible: undefined });
       expect(res.statusCode, res.body).toBe(409);
       expect(res.json().code).toBe('identity_not_confirmed');
       assertContractResponse('mergeClientProfiles', res);
@@ -233,7 +233,7 @@ describe('F11 REQ-F-087 об’єднання профілів клієнта', 
     });
 
     it('BDD-073: після негативної перевірки профіль-дубль можна об’єднати за позитивної', async () => {
-      const first = await previewThenMerge(t, w.admin.token, w.kept.id, w.dup.id, { documentCheckResult: 'negative' });
+      const first = await previewThenMerge(t, w.admin.token, w.kept.id, w.dup.id, { documentCheckResult: 'negative', confirmIrreversible: undefined });
       expect(first.res.statusCode).toBe(409);
       const second = await previewThenMerge(t, w.admin.token, w.kept.id, w.dup.id);
       expect(second.res.statusCode, second.res.body).toBe(200);

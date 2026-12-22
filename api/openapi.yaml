@@ -373,8 +373,9 @@ paths:
         і прийоми профілю-дубля переходять до залишуваного профілю в одній транзакції; медичні записи,
         рекомендації, направлення й історія статусів не змінюються. Профіль-дубль архівується
         (mergedInto), його номер лишається зарезервованим, сеанси, посилання й SMS-коди анулюються.
-        Потрібні причина, результат перевірки документа при особистому зверненні, підтвердження
-        незворотності та previewDigest. При documentCheckResult = negative об’єднання не виконується
+        Потрібні причина, результат перевірки документа при особистому зверненні, previewDigest і
+        idempotencyKey; підтвердження незворотності (confirmIrreversible = true) потрібне лише при
+        documentCheckResult = positive. При documentCheckResult = negative об’єднання не виконується
         (409 identity_not_confirmed), зберігається лише запис про результат. Якщо стан змінився
         після перегляду, повертається 409 merge_preview_stale. Паралельні й перехресні об’єднання
         завершуються рівно одним успіхом. Повтор із тим самим idempotencyKey повертає збережений результат.
@@ -2029,7 +2030,7 @@ components:
           items: {$ref: '#/components/schemas/PetSummary'}
     ClientMergeInput:
       type: object
-      required: [duplicateClientId, reason, documentCheckResult, confirmIrreversible, previewDigest, idempotencyKey]
+      required: [duplicateClientId, reason, documentCheckResult, previewDigest, idempotencyKey]
       additionalProperties: false
       properties:
         duplicateClientId: {type: string, description: 'Профіль-дубль, який буде архівовано.'}
@@ -2040,10 +2041,19 @@ components:
           description: Результат перевірки документа при особистому зверненні (REQ-F-009); копія й реквізити не зберігаються.
         confirmIrreversible:
           type: boolean
-          enum: [true]
-          description: Явне підтвердження незворотної операції.
+          description: >-
+            Явне підтвердження незворотної операції. Обов’язкове й має бути true лише при
+            documentCheckResult = positive, коли об’єднання справді виконується. При negative
+            підтвердження не потрібне; якщо передане, не впливає на результат.
         previewDigest: {type: string, minLength: 1, description: Відбиток стану з previewClientMerge.}
         idempotencyKey: {type: string, minLength: 1, description: Ідентифікує повтор тієї самої спроби за REQ-F-042.}
+      oneOf:
+        - properties:
+            documentCheckResult: {enum: [positive]}
+            confirmIrreversible: {enum: [true]}
+          required: [confirmIrreversible]
+        - properties:
+            documentCheckResult: {enum: [negative]}
     ClientMergeResult:
       type: object
       required: [keptClientId, duplicateClientId, mergedAt, movedPets, movedAppointments]

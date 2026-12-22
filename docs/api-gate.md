@@ -123,3 +123,15 @@ G03 Integrity Gate — окремий, ширший контрольний ет�
 - **Decision date:** 2026-12-22
 - **Basis:** `lint:api` — valid, 0 errors, 56 warnings (без нових); Prism smoke 101 PASS, 0 FAIL.
 - **Explicit exclusion:** GO не є TEST-GATE, не дозволяє реалізацію F11 і не закриває G03.
+
+### Точкове уточнення 0.3.0: `confirmIrreversible` (22.12.2026)
+
+Підстава: TEST-GATE (Human: REVISE щодо `confirmIrreversible`). Зміна лише схеми `ClientMergeInput`: `confirmIrreversible` перестає бути обов’язковим у всіх випадках; `oneOf`: за `documentCheckResult = positive` обов’язкове й дорівнює `true`, за `negative` не потрібне (якщо передане, не впливає на результат). Версія контракту лишається 0.3.0 (контракт ще не реалізовано). Інші операції, схеми й коди не змінювалися.
+
+### Human decision (API-GATE, уточнення 0.3.0)
+
+- **Decision:** GO
+- **Scope:** `ClientMergeInput.confirmIrreversible`: обов’язкове й `true` лише при `positive`
+- **Decision maker:** Student / Project owner
+- **Decision date:** 2026-12-22
+- **Basis:** `lint:api` — valid, 0 errors, 56 warnings (без нових); Prism smoke 103 PASS, 0 FAIL.
