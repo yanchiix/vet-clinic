@@ -282,7 +282,7 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 
 Обмеження, що лишаються відкритими: HTTPS і продуктивність (REQ-NF-004, REQ-NF-005) — V01; реальна доставка SMS — DEP-002; Safari/iOS і реальні Android-пристрої для REQ-NF-001/002 не перевірялися; для OPEN-003 і OPEN-006 прихованих каналів немає.
 
-## Автоматизовані тести F11 (Red, TEST-GATE очікується)
+## Автоматизовані тести F11 (Green; TEST-GATE: GO)
 
 | REQ-ID | Тестовий файл |
 |---|---|

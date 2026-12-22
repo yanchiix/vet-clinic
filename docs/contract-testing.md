@@ -24,10 +24,10 @@ API-GATE: GO (Human, 22.12.2026).
 | Перевірка | Результат |
 |---|---|
 | `npm run lint:api` | OpenAPI 3.0.3 — VALID; **0 errors; 56 warnings** (без нових) |
-| Prism mock + `npm run contract:smoke` | **101 PASS; 0 FAIL; 101 total** (48 позитивних, 53 негативні); 11 нових випадків для `previewClientMerge` і `mergeClientProfiles`; порушень схем у відповідях Prism немає, порушення запитів лише в навмисно негативних випадках |
+| Prism mock + `npm run contract:smoke` | **103 PASS; 0 FAIL; 103 total** (48 позитивних, 55 негативних); 13 нових випадків для `previewClientMerge` і `mergeClientProfiles`; порушень схем у відповідях Prism немає, порушення запитів лише в навмисно негативних випадках |
 | Обсяг | **51 paths, 77 operations, 81 schemas** |
 
-Prism не обчислює конфлікти й паралельність: їх перевіряють тести F11 (реальна БД). Нові операції до F11 відповідають `501 not_implemented` (загальна відповідь каркаса).
+Prism не обчислює конфлікти й паралельність: їх перевіряють тести F11 (реальна БД). Після реалізації F11 (22.12.2026) відповідність реального API контракту перевіряє `tests/support/contract.ts` (`assertContractResponse`: код відповіді задекларований, тіло відповідає схемі з `api/openapi.yaml`): усі 77 операцій мають хоча б одну таку перевірку в API-тестах; для `previewClientMerge` і `mergeClientProfiles` — перевірки 200, 400, 401, 403, 404 і 409 (зокрема `merge_preview_stale`, `identity_not_confirmed`, перелік `details.conflicts`). Повний прогін 852 / 852. Зайве поле в тілі `mergeClientProfiles` дає `400` (налаштування ajv `removeAdditional: false`).
 
 ## Як smoke-тест забезпечує відповідність YAML
 
