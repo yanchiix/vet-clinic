@@ -2,7 +2,7 @@
   "name": "vet-clinic",
   "version": "0.1.0",
   "private": true,
-  "description": "Інформаційна система ветеринарної клініки — REST API за api/openapi.yaml 0.2.0",
+  "description": "Інформаційна система ветеринарної клініки — REST API за api/openapi.yaml 0.3.0",
   "type": "module",
   "engines": {
     "node": ">=24.0.0"
@@ -10,6 +10,8 @@
   "scripts": {
     "start": "node src/server.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "docker run --rm -v .:/project -w /project ghcr.io/biomejs/biome:2.6.10@sha256:c80979f52821ead44985db66b9d5ccdabf6336e6cff29193aad1d72f63fb1872 lint",
+    "format:check": "docker run --rm -v .:/project -w /project ghcr.io/biomejs/biome:2.6.10@sha256:c80979f52821ead44985db66b9d5ccdabf6336e6cff29193aad1d72f63fb1872 format",
     "db:up": "docker compose up -d --wait db",
     "db:down": "docker compose down",
     "db:migrate": "node scripts/migrate.ts",
@@ -17,7 +19,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "logs:check": "node scripts/logs-check.ts",
+    "trace:audit": "node scripts/trace-audit.ts",
     "lint:api": "redocly lint api/openapi.yaml --extends=minimal",
+    "docs:api": "redocly build-docs api/openapi.yaml -o docs/api/index.html --title=\"PixieVet API 0.3.0\"",
     "mock:api": "prism mock api/openapi.yaml",
     "contract:smoke": "powershell -NoProfile -ExecutionPolicy Bypass -File ./tests/contract/prism-smoke.ps1"
   },

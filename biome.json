@@ -1,0 +1,55 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "files": { "includes": ["**/*.ts", "**/*.tsx", "!**/node_modules", "!**/schema.d.ts", "!var", "!web/test-results"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 200, "lineEnding": "lf" },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "jsxQuoteStyle": "double", "semicolons": "always", "trailingCommas": "all", "arrowParentheses": "always" }
+  },
+  "linter": {
+    "enabled": true,
+    "domains": { "react": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      "a11y": { "useValidAriaRole": { "level": "error", "options": { "ignoreNonDom": true } } },
+      "complexity": { "useLiteralKeys": "off" },
+      "style": {
+        "noDefaultExport": "error",
+        "noNamespace": "error",
+        "noNonNullAssertion": "warn",
+        "useConst": "error",
+        "useExportType": "error",
+        "useImportType": "error",
+        "useNamingConvention": {
+          "level": "warn",
+          "options": {
+            "strictCase": false,
+            "requireAscii": false,
+            "conventions": [
+              { "selector": { "kind": "objectLiteralProperty" }, "formats": ["camelCase", "snake_case", "PascalCase", "CONSTANT_CASE"] },
+              { "selector": { "kind": "typeProperty" }, "formats": ["camelCase", "snake_case", "PascalCase", "CONSTANT_CASE"] }
+            ]
+          }
+        },
+        "useNodejsImportProtocol": "error",
+        "useTemplate": "warn",
+        "useThrowOnlyError": "error"
+      },
+      "suspicious": { "noExplicitAny": "error", "noVar": "error" }
+    }
+  },
+  "assist": { "enabled": false },
+  "overrides": [
+    { "includes": ["**/*.config.ts", "**/global-setup.ts", "**/*.d.ts"], "linter": { "rules": { "style": { "noDefaultExport": "off" } } } },
+    { "includes": ["db/migrations/**"], "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } } },
+    {
+      "includes": ["tests/**", "web/tests/**", "web/e2e/**"],
+      "linter": {
+        "rules": {
+          "a11y": { "useButtonType": "warn" },
+          "correctness": { "noComponentHookFactories": "warn", "noUnsafeOptionalChaining": "warn" },
+          "suspicious": { "noAssignInExpressions": "warn", "noExplicitAny": "warn", "noImplicitAnyLet": "warn" }
+        }
+      }
+    }
+  ]
+}
