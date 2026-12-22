@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Застосування міграцій Kysely з `db/migrations`.
+ */
+
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -22,6 +26,7 @@ class FolderMigrationProvider implements MigrationProvider {
 
 export const MIGRATIONS_FOLDER = join(import.meta.dirname, '..', '..', 'db', 'migrations');
 
+// biome-ignore lint/suspicious/noExplicitAny: Kysely рекомендує Kysely<any> для міграцій, незалежних від поточної схеми
 export async function migrateToLatest(db: Kysely<any>): Promise<string[]> {
   const migrator = new Migrator({ db, provider: new FolderMigrationProvider(MIGRATIONS_FOLDER) });
   const { error, results } = await migrator.migrateToLatest();

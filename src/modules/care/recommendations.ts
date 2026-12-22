@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Рекомендації, список очікування та версії виправлень.
+ */
+
 import { sql, type Kysely } from 'kysely';
 import { Temporal } from '@js-temporal/polyfill';
 import type { Actor, Handlers } from '../../app.ts';

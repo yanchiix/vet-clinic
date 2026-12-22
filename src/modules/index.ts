@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Складання обробників операцій контракту та схем безпеки з усіх предметних модулів.
+ */
+
 import type { FastifyRequest } from 'fastify';
 import type { Handlers } from '../app.ts';
 import { createClientSessionHandlers } from './access/client-sessions.ts';

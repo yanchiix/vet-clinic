@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Припинення опіки та смерть тварини з виправленнями.
+ */
+
 import type { FastifyRequest } from 'fastify';
 import type { Kysely, Selectable } from 'kysely';
 import { sql } from 'kysely';

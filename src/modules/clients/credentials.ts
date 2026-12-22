@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Зміна номера й самостійне відновлення пароля клієнта (REQ-F-007, REQ-F-008).
+ */
+
 import type { Handlers } from '../../app.ts';
 import { isUniqueViolation } from '../../shared/db.ts';
 import { forbidden } from '../../shared/errors.ts';

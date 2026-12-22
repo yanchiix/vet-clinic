@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Медичні записи та їх версії; видалення заборонене (REQ-F-060, REQ-F-083).
+ */
+
 import { randomUUID } from 'node:crypto';
 import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';

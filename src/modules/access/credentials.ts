@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Однакові відмови входу, що не розкривають існування облікового запису.
+ */
+
 import type { FastifyRequest } from 'fastify';
 import { ApiError } from '../../shared/errors.ts';
 import { hashPassword } from '../../shared/passwords.ts';

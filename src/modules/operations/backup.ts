@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Планування й контроль резервного копіювання, лист про інцидент (F09).
+ */
+
 import { Temporal } from '@js-temporal/polyfill';
 import type { Mailer } from '../../integrations/ports.ts';
 import type { Clock } from '../../shared/clock.ts';
@@ -49,6 +53,9 @@ export const BACKUP_RETENTION_DAYS = 7;
 const MINUTE_MS = 60_000;
 const DEFAULT_MAIL_TIMEOUT_MS = 30_000;
 
+/**
+ * Сервіс копіювання: одна копія одночасно, один лист на інцидент, без повторів (OPEN-006).
+ */
 export function createBackupService(deps: BackupServiceDeps): BackupService {
   const { target, mailer, clock, alertEmail, logger } = deps;
   const mailTimeoutMs = deps.mailTimeoutMs ?? DEFAULT_MAIL_TIMEOUT_MS;

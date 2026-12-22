@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Поля картки тварини, їх перевірка та перетворення між API й БД.
+ */
+
 import { sql, type Selectable } from 'kysely';
 import { Temporal } from '@js-temporal/polyfill';
 import { CLINIC_TIME_ZONE, type Clock } from '../../shared/clock.ts';

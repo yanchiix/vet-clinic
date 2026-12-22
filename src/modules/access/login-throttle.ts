@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Тимчасове блокування входу після невдалих спроб (REQ-NF-011).
+ */
+
 import type { Temporal } from '@js-temporal/polyfill';
 import { sql, type Kysely } from 'kysely';
 import { toDate } from '../../shared/clock.ts';
@@ -10,6 +14,9 @@ export const LOGIN_LOCK_DURATION = { minutes: 15 } as const;
 /** Ключ лічильника — логін без регістру; не залежить від наявності облікового запису. */
 export const throttleKey = (login: string) => login.toLowerCase();
 
+/**
+ * @returns `true`, поки для ключа діє блокування входу (REQ-NF-011).
+ */
 export async function isLocked(db: Kysely<Database>, key: string, now: Temporal.Instant): Promise<boolean> {
   const row = await db
     .selectFrom('login_throttle')

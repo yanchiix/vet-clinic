@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Показ і введення часу в Europe/Kyiv (REQ-NF-003).
+ */
+
 import { Temporal } from '@js-temporal/polyfill';
 
 export type LocalToInstant = { ok: true; instant: string } | { ok: false; reason: 'nonexistent' | 'ambiguous' | 'invalid' };
@@ -29,7 +33,12 @@ export function kyivDateOf(iso: string): string {
   return kyiv(iso).toPlainDate().toString();
 }
 
-/** Місцевий час Києва → момент UTC; неіснуючий і неоднозначний час відхиляється без зсуву. */
+/**
+ * Місцевий час Києва → момент UTC; неіснуючий і неоднозначний час відхиляється без зсуву.
+ * @param date - `YYYY-MM-DD`.
+ * @param time - `HH:MM`.
+ * @returns `{ ok: true, instant }` або причину відмови.
+ */
 export function kyivLocalToInstant(date: string, time: string): LocalToInstant {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, reason: 'invalid' };
   let plain: Temporal.PlainDateTime;

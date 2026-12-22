@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Сеанс користувача в пам’яті сторінки (REQ-NF-014).
+ */
+
 export type Role = 'client' | 'administrator' | 'veterinarian';
 export interface Session {
   token: string;
@@ -11,10 +15,15 @@ export interface SessionStore {
   clear(): void;
   subscribe(listener: () => void): () => void;
 }
+/**
+ * @returns сховище сеансу в пам’яті, без постійного сховища браузера (REQ-NF-014).
+ */
 export function createSessionStore(): SessionStore {
   let current: Session | undefined;
   const listeners = new Set<() => void>();
-  const notify = () => listeners.forEach((l) => l());
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
   return {
     get: () => current,
     set(session) {

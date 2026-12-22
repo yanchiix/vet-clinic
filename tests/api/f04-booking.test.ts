@@ -17,7 +17,7 @@ import { createInvitedClient, startClientSession, type ClientUser } from '../sup
 import { assertContractResponse } from '../support/contract.ts';
 import { closeTestDb, resetDatabase, testDb } from '../support/db.ts';
 import { seedConfirmedPet, seedUnconfirmedPet } from '../support/pets.ts';
-import { createActiveStaff, seedAdministrator, setBlocked, startSession, type StaffUser } from '../support/staff.ts';
+import { createActiveStaff, seedAdministrator, setBlocked, type StaffUser } from '../support/staff.ts';
 
 const D0 = '2026-12-21'; // «сьогодні»: 08:00Z = 10:00 за Києвом
 const D1 = '2026-12-22';

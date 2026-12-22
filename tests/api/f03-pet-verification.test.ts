@@ -13,7 +13,7 @@ import {
   submitProposal,
   verifyPet,
 } from '../support/pets.ts';
-import { createActiveStaff, seedAdministrator, startSession, type StaffUser } from '../support/staff.ts';
+import { createActiveStaff, seedAdministrator, type StaffUser } from '../support/staff.ts';
 
 const PHONE = '+380671234567';
 const OTHER_PHONE = '+380501112233';

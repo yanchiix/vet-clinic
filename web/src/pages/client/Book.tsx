@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp, useSession } from '../../app/context.tsx';
-import type { Appointment, ClientProfile, Items, Slot } from '../../api/types.ts';
+import type { Appointment, ClientProfile, Slot } from '../../api/types.ts';
 import { ApiError } from '../../api/errors.ts';
 import { messageFor } from '../../api/messages.ts';
 import { whenOf } from '../../components/shared/Appointments.tsx';

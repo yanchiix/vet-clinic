@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Об’єднання дубльованих профілів клієнта (ADD-003; REQ-F-087…089).
+ */
+
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';

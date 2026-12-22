@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Пропозиції клієнта щодо зміни підтверджених даних тварини.
+ */
+
 import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { conflict, invalidRequest, notFound } from '../../shared/errors.ts';

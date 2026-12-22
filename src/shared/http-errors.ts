@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Перетворення помилок Fastify на відповіді схеми `ApiError`.
+ */
+
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import * as openapiGlue from 'fastify-openapi-glue';
 import type { SecurityError } from 'fastify-openapi-glue';

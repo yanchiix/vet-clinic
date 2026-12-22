@@ -1,4 +1,4 @@
-import { Temporal } from '@js-temporal/polyfill';
+import type { Temporal } from '@js-temporal/polyfill';
 import type { Mailer } from '../../src/integrations/ports.ts';
 import type { BackupCopy, BackupTarget } from '../../src/modules/operations/backup.ts';
 import type { Clock } from '../../src/shared/clock.ts';

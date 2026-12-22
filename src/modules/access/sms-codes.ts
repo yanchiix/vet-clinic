@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Видача, перевірка та споживання SMS-кодів (REQ-F-006, DEP-005).
+ */
+
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Temporal } from '@js-temporal/polyfill';
 import { sql, type Kysely } from 'kysely';

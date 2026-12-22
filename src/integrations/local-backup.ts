@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Локальний адаптер резервного копіювання: `pg_dump`/`pg_restore` у контейнері Docker і копії вкладень з контрольними сумами.
+ */
+
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
@@ -138,6 +142,10 @@ function attachmentKeys(copySql: string): string[] {
 
 const inside = (parent: string, child: string) => child === parent || child.startsWith(parent + sep);
 
+/**
+ * Локальне сховище копій.
+ * @throws Error, якщо каталог копій і каталог вкладень містять один одного.
+ */
 export function createLocalBackupTarget(options: LocalBackupOptions): LocalBackupTarget {
   const dir = resolve(options.dir);
   const filesDir = resolve(options.filesDir);

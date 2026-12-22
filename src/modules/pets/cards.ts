@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Картки тварин: створення, читання, зміна, підтвердження даних.
+ */
+
 import type { Handlers } from '../../app.ts';
 import { isUniqueViolation } from '../../shared/db.ts';
 import { forbidden, invalidRequest } from '../../shared/errors.ts';

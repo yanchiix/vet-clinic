@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Бронювання, перенесення й скасування прийомів (REQ-F-036…045).
+ */
+
 import type { Kysely, Selectable } from 'kysely';
 import { Temporal } from '@js-temporal/polyfill';
 import type { Actor, Handlers } from '../../app.ts';
@@ -51,6 +55,10 @@ export async function toViews(db: Db, rows: AppointmentRow[]) {
   return rows.map((row) => ({ ...toView(row), statusHistory: history.get(row.id) ?? [] }));
 }
 
+/**
+ * @param lock - блокувати рядок до кінця транзакції (`FOR UPDATE`).
+ * @throws {@link ApiError} `404`, якщо прийому немає.
+ */
 export async function findAppointment(db: Db, id: string, lock = false): Promise<AppointmentRow> {
   if (!isUuid(id)) throw notFound();
   let query = db.selectFrom('appointment').select(COLUMNS).where('id', '=', id);

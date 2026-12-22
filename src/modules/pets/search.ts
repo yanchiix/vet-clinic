@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Пошук тварин без підвищення прав доступу.
+ */
+
 import { sql } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { deletionBlocked, invalidRequest } from '../../shared/errors.ts';

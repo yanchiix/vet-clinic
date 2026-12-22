@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Навігація й доступні розділи за роллю.
+ */
+
 import type { Role } from './session.ts';
 
 export interface NavItem {
@@ -22,6 +26,9 @@ const NAV: Record<Role, NavItem[]> = {
     { path: '/staff/admin/staff', label: 'Працівники' },
   ],
 };
+/**
+ * @returns пункти меню кабінету для ролі.
+ */
 export function navigationFor(role: Role): NavItem[] {
   return NAV[role];
 }

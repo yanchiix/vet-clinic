@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Направлення: створення, виправлення з причиною, анулювання.
+ */
+
 import { sql, type Kysely } from 'kysely';
 import type { Actor, Handlers } from '../../app.ts';
 import type { Database } from '../../shared/db.ts';

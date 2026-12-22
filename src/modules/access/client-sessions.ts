@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Вхід, вихід і строк бездіяльності сеансів клієнта (REQ-F-005, REQ-NF-012).
+ */
+
 import type { Temporal } from '@js-temporal/polyfill';
 import { sql, type Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
@@ -19,6 +23,9 @@ export const CLIENT_IDLE_TIMEOUT_MINUTES = 1440;
  */
 const clientThrottleKey = (phone: string) => phone;
 
+/**
+ * Завершує всі чинні сеанси клієнта (REQ-F-010).
+ */
 export async function endAllClientSessions(db: Kysely<Database>, clientId: string, now: Temporal.Instant): Promise<void> {
   await db
     .updateTable('client_session')

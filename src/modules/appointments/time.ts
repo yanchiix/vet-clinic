@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Розклад і час клініки: Europe/Kyiv, інтервали `[початок, кінець)`, слоти по 20 хвилин.
+ */
+
 import { Temporal } from '@js-temporal/polyfill';
 import { CLINIC_TIME_ZONE } from '../../shared/clock.ts';
 import type { WorkInterval } from '../../shared/db.ts';
@@ -30,7 +34,12 @@ export function parseInstant(value: string): Temporal.Instant | undefined {
   }
 }
 
-/** Місцевий час клініки як момент; неіснуючий чи неоднозначний — `undefined`, без зсуву (REQ-NF-003). */
+/**
+ * Місцевий час клініки як момент (REQ-NF-003).
+ * @param date - календарна дата.
+ * @param hm - час `HH:MM`.
+ * @returns момент або `undefined` для неіснуючого чи неоднозначного часу (без зсуву).
+ */
 export function localInstant(date: Temporal.PlainDate, hm: string): Temporal.Instant | undefined {
   try {
     return Temporal.PlainDateTime.from(`${date.toString()}T${hm}`).toZonedDateTime(CLINIC_TIME_ZONE, { disambiguation: 'reject' }).toInstant();
@@ -54,8 +63,12 @@ export function dayBounds(date: Temporal.PlainDate): { from: Temporal.Instant; t
 export const toLocalIso = (instant: Temporal.Instant): string => instant.toZonedDateTimeISO(CLINIC_TIME_ZONE).toString({ timeZoneName: 'never', smallestUnit: 'second' });
 
 /**
- * Перевіряє й розв’язує інтервали: непорожній перелік, початок раніше кінця, без перетину
- * (суміжні дозволені), межі в існуючому й однозначному місцевому часі. Інакше — `undefined`.
+ * Перевіряє й розв’язує робочі інтервали дня.
+ * @remarks Інтервали непорожні, початок раніше кінця, без перетину (суміжні дозволені),
+ * межі в існуючому й однозначному місцевому часі.
+ * @param date - дата розкладу.
+ * @param list - інтервали місцевого часу.
+ * @returns відсортовані інтервали з моментами або `undefined`, якщо порушено будь-яку умову.
  */
 export function resolveIntervals(date: Temporal.PlainDate, list: readonly WorkInterval[]): ResolvedInterval[] | undefined {
   if (list.length === 0) return undefined;
@@ -83,7 +96,10 @@ function hasUnambiguousLocalTime(instant: Temporal.Instant): boolean {
   }
 }
 
-/** Початки слотів: кожні 20 хвилин фактичного часу від початку інтервалу, слот повністю в межах інтервалу. */
+/**
+ * Початки слотів: кожні 20 хвилин фактичного часу від початку інтервалу, слот повністю в межах інтервалу.
+ * @remarks Слоти з неоднозначним місцевим часом (осінній перехід) пропускаються.
+ */
 export function slotStartsOf(intervals: readonly ResolvedInterval[]): Temporal.Instant[] {
   const starts: Temporal.Instant[] = [];
   for (const { startsAt, endsAt } of intervals) {

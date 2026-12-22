@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Локальна файлова реалізація сховища вкладень (порт `FileStorage`).
+ */
+
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';

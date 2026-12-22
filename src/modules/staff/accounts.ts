@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Робочі облікові записи: створення, блокування, видалення помилкових.
+ */
+
 import type { Handlers } from '../../app.ts';
 import { isUniqueViolation } from '../../shared/db.ts';
 import { ApiError, deletionBlocked, forbidden, invalidRequest, notFound, unauthorized } from '../../shared/errors.ts';

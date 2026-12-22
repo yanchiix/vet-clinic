@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Пошук картки тварини та представлення пропозицій змін.
+ */
+
 import type { FastifyRequest } from 'fastify';
 import type { Kysely } from 'kysely';
 import { isUniqueViolation, type Database, type PetTable } from '../../shared/db.ts';

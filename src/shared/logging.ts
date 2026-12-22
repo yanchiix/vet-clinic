@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Структурований журнал pino з маскуванням секретів (REQ-NF-014).
+ */
+
 import { pino, type DestinationStream, type Logger } from 'pino';
 
 export type AppLogger = Logger;

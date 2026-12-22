@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Сеанси працівників і схеми безпеки `StaffAuth`/`ClientAuth`.
+ */
+
 import type { Temporal } from '@js-temporal/polyfill';
 import type { FastifyRequest } from 'fastify';
 import { sql, type Kysely } from 'kysely';

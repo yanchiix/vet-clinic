@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Історія статусів прийому: лише додавання записів (REQ-F-049).
+ */
+
 import { sql, type Kysely } from 'kysely';
 import { Temporal } from '@js-temporal/polyfill';
 import type { AppointmentStatus, Database } from '../../shared/db.ts';

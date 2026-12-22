@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Залежності, які передаються предметним модулям (БД, годинник, SMS, файли).
+ */
+
 import type { Kysely } from 'kysely';
 import type { FileStorage, SmsGateway } from '../integrations/ports.ts';
 import type { Clock } from '../shared/clock.ts';

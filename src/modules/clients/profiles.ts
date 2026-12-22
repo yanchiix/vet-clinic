@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Профілі клієнтів: створення, пошук, редагування, видалення помилкових.
+ */
+
 import type { FastifyRequest } from 'fastify';
 import type { Handlers } from '../../app.ts';
 import { isUniqueViolation } from '../../shared/db.ts';

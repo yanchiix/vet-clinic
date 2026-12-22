@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Одноразові посилання для пароля працівника (REQ-F-014).
+ */
+
 import type { Temporal } from '@js-temporal/polyfill';
 import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';

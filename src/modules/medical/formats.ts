@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Визначення формату вкладення за сигнатурою вмісту (REQ-F-057).
+ */
+
 import { ApiError } from '../../shared/errors.ts';
 
 export type AttachmentType = 'application/pdf' | 'image/jpeg' | 'image/png';

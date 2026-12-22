@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Виклики операцій контракту за `operationId`.
+ */
+
 import type { ApiClient, RequestOptions } from './client.ts';
 import { OPERATIONS_USED, type OperationId } from './operations.ts';
 

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Робочі інтервали ветеринарів і вільні слоти.
+ */
+
 import type { Kysely } from 'kysely';
 import { Temporal } from '@js-temporal/polyfill';
 import type { Handlers } from '../../app.ts';

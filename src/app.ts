@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Збирання Fastify-застосунку з контракту `api/openapi.yaml`: маршрути, схеми безпеки, журнал дій.
+ */
+
 import { randomInt, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -80,7 +84,12 @@ function smsDeps(deps: AppDeps) {
   };
 }
 
-/** Збирає застосунок: маршрути й валідація запитів — з api/openapi.yaml за operationId. */
+/**
+ * Збирає застосунок: маршрути й валідація запитів — з api/openapi.yaml за operationId.
+ * @param deps - залежності; без `db` модулі не підключаються, операції відповідають `501`.
+ * @returns Fastify-застосунок без виклику `listen`.
+ * @throws Error, якщо задано `db`, але не задано `smsCodeSecret`.
+ */
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const specification = YAML.parse(readFileSync(CONTRACT_PATH, 'utf8'));
   const modules = deps.db ? createModules({ db: deps.db, clock: deps.clock, sms: smsDeps(deps), files: deps.files ?? unavailableFileStorage }) : undefined;

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Хук завантаження даних зі станами завантаження й помилки.
+ */
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/errors.ts';
 import { messageFor } from '../api/messages.ts';
@@ -9,12 +13,20 @@ export interface Resource<T> {
   reload: () => void;
 }
 
-/** Завантаження даних із станами: завантаження, помилка, готово. Без таймерів і опитування. */
+/**
+ * Завантаження даних зі станами: завантаження, помилка, готово. Без таймерів і опитування.
+ * @typeParam T - тип результату.
+ * @param load - функція запиту.
+ * @param deps - залежності, при зміні яких запит повторюється.
+ * @param enabled - `false` пропускає запит і очищує дані.
+ * @returns дані, стани та `reload`.
+ */
 export function useResource<T>(load: () => Promise<T>, deps: unknown[], enabled = true): Resource<T> {
   const [state, setState] = useState<{ data: T | undefined; loading: boolean; error: string | undefined }>({ data: undefined, loading: enabled, error: undefined });
   const [nonce, setNonce] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: перелік залежностей задає викликач через deps
   useEffect(() => {
     if (!enabled) {
       setState({ data: undefined, loading: false, error: undefined });
@@ -33,7 +45,6 @@ export function useResource<T>(load: () => Promise<T>, deps: unknown[], enabled 
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, enabled, nonce]);
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   return { ...state, reload };

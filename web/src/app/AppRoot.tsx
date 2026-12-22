@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Маршрути інтерфейсу за ролями.
+ */
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createApi } from '../api/api.ts';

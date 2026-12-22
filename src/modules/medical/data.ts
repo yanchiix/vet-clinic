@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Поля даних медичних записів за типами.
+ */
+
 import type { MedicalData, MedicalRecordType } from '../../shared/db.ts';
 import { invalidRequest } from '../../shared/errors.ts';
 import { parseDate } from '../appointments/time.ts';

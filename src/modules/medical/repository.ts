@@ -23,6 +23,10 @@ export function authorizeMedicalAccess(actor: Actor, pet: PetAccess): void {
   throw forbidden();
 }
 
+/**
+ * @returns тварину з поточним власником для перевірки доступу.
+ * @throws {@link ApiError} `404`, якщо ідентифікатор не UUID або тварини немає.
+ */
 export async function findPetForAccess(db: Db, petId: string): Promise<PetAccess> {
   if (!isUuid(petId)) throw notFound();
   const pet = await db.selectFrom('pet').select(['id', 'current_owner_id']).where('id', '=', petId).executeTakeFirst();
@@ -30,6 +34,10 @@ export async function findPetForAccess(db: Db, petId: string): Promise<PetAccess
   return pet;
 }
 
+/**
+ * @param lock - блокувати рядок до кінця транзакції (`FOR UPDATE`).
+ * @throws {@link ApiError} `404`, якщо запису немає.
+ */
 export async function findRecord(db: Db, recordId: string, lock = false): Promise<RecordRow> {
   if (!isUuid(recordId)) throw notFound();
   let query = db.selectFrom('medical_record').selectAll().where('id', '=', recordId);

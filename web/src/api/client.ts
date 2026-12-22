@@ -1,3 +1,7 @@
+/**
+ * @fileoverview HTTP-клієнт інтерфейсу: Bearer-токен, розбір помилок `ApiError`, без кешу й cookie.
+ */
+
 import { ApiError } from './errors.ts';
 
 export interface ApiClientOptions {
@@ -22,6 +26,11 @@ export interface ApiClient {
   request<T = unknown>(method: string, path: string, options?: RequestOptions): Promise<T>;
 }
 
+/**
+ * Створює клієнт HTTP API.
+ * @param options - `fetch`, джерело токена та реакція на завершення сеансу.
+ * @returns об’єкт з методом `request`, що кидає {@link ApiError} для відповідей поза 2xx (`status` 0 — немає з’єднання).
+ */
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const base = options.baseUrl ?? '';
   async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {

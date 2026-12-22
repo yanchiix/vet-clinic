@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Запрошення клієнта до створення пароля (REQ-F-004).
+ */
+
 import type { Temporal } from '@js-temporal/polyfill';
 import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';

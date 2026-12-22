@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Точка входу API: конфігурація з оточення, БД, журнал, резервування, коректне завершення.
+ */
+
 import { existsSync } from 'node:fs';
 import { pino } from 'pino';
 import { buildApp } from './app.ts';

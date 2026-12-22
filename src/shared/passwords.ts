@@ -11,6 +11,10 @@ const PHC = /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$([A-Za-z0-9+/]+)\$([A-Z
 export const PASSWORD_MIN_CODE_POINTS = 15;
 export const PASSWORD_MAX_CODE_POINTS = 128;
 
+/**
+ * Чи довжина пароля в кодових точках Unicode в межах REQ-NF-010.
+ * @param password - пароль без нормалізації й обрізання.
+ */
 export function isAcceptablePassword(password: string): boolean {
   const length = [...password].length;
   return length >= PASSWORD_MIN_CODE_POINTS && length <= PASSWORD_MAX_CODE_POINTS;
@@ -29,13 +33,23 @@ async function derive(password: string, salt: Buffer, memory: number, passes: nu
   });
 }
 
-/** Односторонній хеш у форматі PHC; відкритий пароль ніде не зберігається (REQ-NF-014). */
+/**
+ * Односторонній хеш у форматі PHC; відкритий пароль ніде не зберігається (REQ-NF-014).
+ * @param password - пароль без нормалізації.
+ * @returns рядок `$argon2id$v=19$m=…,t=…,p=…$сіль$хеш`.
+ */
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
   const key = await derive(password, salt, PARAMS.memory, PARAMS.passes, PARAMS.parallelism);
   return `$argon2id$v=19$m=${PARAMS.memory},t=${PARAMS.passes},p=${PARAMS.parallelism}$${b64(salt)}$${b64(key)}`;
 }
 
+/**
+ * Порівнює пароль із PHC-рядком Argon2id за сталий час.
+ * @param phc - збережений хеш; параметри беруться з нього.
+ * @param password - введений пароль.
+ * @returns `false` і для пошкодженого рядка PHC.
+ */
 export async function verifyPassword(phc: string, password: string): Promise<boolean> {
   const match = PHC.exec(phc);
   if (!match) return false;

@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Типи таблиць PostgreSQL для Kysely та створення підключення.
+ */
+
 import type { ColumnType, Generated } from 'kysely';
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';

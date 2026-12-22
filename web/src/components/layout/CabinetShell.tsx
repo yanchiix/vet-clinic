@@ -63,7 +63,7 @@ export function CabinetShell() {
             );
           })}
         </nav>
-        <div className="cab-foot" role="region" aria-label="Сеанс користувача">
+        <section className="cab-foot" aria-label="Сеанс користувача">
           <span className="cab-role">{ROLE_LABEL[session.role]}</span>
           <button type="button" className="cab-logout" onClick={logout} aria-label="Вийти">
             <LogOut size={18} aria-hidden="true" />
@@ -71,7 +71,7 @@ export function CabinetShell() {
               Вийти
             </span>
           </button>
-        </div>
+        </section>
       </div>
       <div className="cab-content">
         <Outlet />

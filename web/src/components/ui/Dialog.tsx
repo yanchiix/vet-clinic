@@ -53,6 +53,7 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
 
   if (!open) return null;
   return createPortal(
+    // biome-ignore lint/a11y/noStaticElementInteractions: клік по тлу лише дублює кнопку «Закрити» та клавішу Escape
     <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="dialog__head">

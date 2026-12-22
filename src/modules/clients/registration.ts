@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Самореєстрація клієнта з підтвердженням SMS-кодом (REQ-F-003).
+ */
+
 import type { Handlers } from '../../app.ts';
 import { isUniqueViolation } from '../../shared/db.ts';
 import { requirePassword, requirePhone } from '../../shared/input.ts';

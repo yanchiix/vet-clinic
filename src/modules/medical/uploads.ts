@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Розбір multipart-запитів із вкладеннями до перевірки схеми.
+ */
+
 import multipart from '@fastify/multipart';
 import type { FastifyInstance } from 'fastify';
 import { invalidRequest } from '../../shared/errors.ts';

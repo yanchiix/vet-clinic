@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Зміна статусу прийому та її наслідки (REQ-F-046…050).
+ */
+
 import type { Actor, Handlers } from '../../app.ts';
 import { isExclusionViolation, isUniqueViolation, type AppointmentStatus } from '../../shared/db.ts';
 import { conflict, forbidden, invalidRequest } from '../../shared/errors.ts';
