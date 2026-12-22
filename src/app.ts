@@ -90,7 +90,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     // Стандартні записи Fastify вимкнено: журнал дій пише власний хук onResponse.
     logController: new LogController({ disableRequestLogging: true }),
     genReqId: () => randomUUID(),
-    ajv: { customOptions: { strict: false } },
+    // `additionalProperties: false` у контракті означає 400, а не мовчазне відсікання зайвих полів (ADD-003).
+    ajv: { customOptions: { strict: false, removeAdditional: false } },
     serializerOpts: { ajv: { strict: false } },
   });
 
