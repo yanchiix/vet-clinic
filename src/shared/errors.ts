@@ -36,6 +36,8 @@ export const linkInvalid = () => new ApiError(410, 'link_invalid', 'Посила
 /** Фізичне видалення неможливе; перелік перешкод (ADD-002). */
 export const deletionBlocked = (blockingRelations: string[]) =>
   new ApiError(409, 'deletion_blocked', 'Запис має пов’язані дані і не може бути видалений.', { blockingRelations });
+/** Профіль клієнта архівовано після об’єднання (ADD-003): змін і нових посилань на нього немає. */
+export const clientArchived = () => new ApiError(409, 'client_archived', 'Профіль архівовано після об’єднання.');
 /** Конфлікт стану або конкурентної операції (відповідь `Conflict` контракту). */
 export const conflict = () => new ApiError(409, 'conflict', 'Операцію неможливо виконати для поточного стану.');
 

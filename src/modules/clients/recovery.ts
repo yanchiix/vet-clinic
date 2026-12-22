@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
 import { isUniqueViolation, type Database } from '../../shared/db.ts';
-import { ApiError, invalidRequest, linkInvalid, notFound } from '../../shared/errors.ts';
+import { ApiError, clientArchived, invalidRequest, linkInvalid, notFound } from '../../shared/errors.ts';
 import { isUuid, requirePassword, requirePhone } from '../../shared/input.ts';
 import { hashPassword } from '../../shared/passwords.ts';
 import { hashSecretToken, newSecretToken } from '../../shared/tokens.ts';
@@ -83,8 +83,9 @@ export function createRecoveryHandlers(deps: ModuleDeps): Handlers {
       const now = deps.clock.now();
       const token = result === 'positive' ? newSecretToken() : undefined;
       const row = await deps.db.transaction().execute(async (trx) => {
-        const client = await trx.selectFrom('client_profile').select('id').where('id', '=', clientId).forUpdate().executeTakeFirst();
+        const client = await trx.selectFrom('client_profile').select(['id', 'merged_into']).where('id', '=', clientId).forUpdate().executeTakeFirst();
         if (!client) throw unknownClient();
+        if (client.merged_into !== null) throw clientArchived();
         if (token !== undefined) {
           // Нове посилання скасовує попередню незавершену операцію разом із її підтвердженням номера.
           await trx

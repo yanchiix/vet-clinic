@@ -54,7 +54,29 @@ export interface ClientProfileTable {
   phone: string;
   email: string | null;
   password_hash: string | null;
+  /** Залишуваний профіль, якщо цей профіль архівовано після об’єднання (ADD-003). */
+  merged_into: Generated<string | null>;
   created_at: Timestamp;
+}
+
+export interface ClientMergeTable {
+  id: Generated<string>;
+  kept_client_id: string;
+  duplicate_client_id: string;
+  administrator_id: string;
+  document_check_result: 'positive' | 'negative';
+  reason: string;
+  idempotency_key: string;
+  moved_pets: Generated<number>;
+  moved_appointments: Generated<number>;
+  recorded_at: Timestamp;
+}
+
+export interface ClientMergeItemTable {
+  id: Generated<string>;
+  merge_id: string;
+  object_type: 'pet' | 'appointment';
+  object_id: string;
 }
 
 export interface ClientInvitationTable {
@@ -324,6 +346,8 @@ export interface Database {
   sms_code_request: SmsCodeRequestTable;
   client_invitation: ClientInvitationTable;
   client_profile: ClientProfileTable;
+  client_merge: ClientMergeTable;
+  client_merge_item: ClientMergeItemTable;
   client_session: ClientSessionTable;
   deletion_trail: DeletionTrailTable;
   staff_account: StaffAccountTable;
@@ -349,6 +373,9 @@ export interface Database {
 
 /** Порушення унікального обмеження PostgreSQL (унікальність забезпечує БД, а не лише код). */
 export const isUniqueViolation = (error: unknown) => (error as { code?: string }).code === '23505';
+
+/** Спроба послатися на архівний профіль клієнта (ADD-003): тригер БД із кодом CP409. */
+export const isArchivedClientViolation = (error: unknown) => (error as { code?: string }).code === 'CP409';
 
 /** Порушення EXCLUDE-обмеження (перетин прийомів) — теж забезпечується БД. */
 export const isExclusionViolation = (error: unknown) => (error as { code?: string }).code === '23P01';

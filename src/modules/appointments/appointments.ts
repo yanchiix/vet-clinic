@@ -3,7 +3,7 @@ import { Temporal } from '@js-temporal/polyfill';
 import type { Actor, Handlers } from '../../app.ts';
 import { toDate } from '../../shared/clock.ts';
 import { isExclusionViolation, isUniqueViolation, type AppointmentTable, type Database } from '../../shared/db.ts';
-import { conflict, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
+import { clientArchived, conflict, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
 import { isUuid } from '../../shared/input.ts';
 import { isAdministrator, isVeterinarian, requireAdministrator } from '../access/authorization.ts';
 import type { ModuleDeps } from '../deps.ts';
@@ -140,6 +140,9 @@ export function createAppointmentHandlers(deps: ModuleDeps): Handlers {
       const now = deps.clock.now();
       try {
         const created = await deps.db.transaction().execute(async (trx) => {
+          // Архівний профіль після об’єднання не може бути клієнтом прийому; `FOR SHARE` упорядковує запис з об’єднанням (REQ-F-089).
+          const owner = await trx.selectFrom('client_profile').select('merged_into').where('id', '=', body.clientId).forShare().executeTakeFirst();
+          if (owner?.merged_into) throw clientArchived();
           const pet = isUuid(body.petId) ? await trx.selectFrom('pet').select(['id', 'current_owner_id', 'deceased', 'ownership_closed']).where('id', '=', body.petId).forShare().executeTakeFirst() : undefined;
           if (!pet) throw invalidRequest([{ in: 'body', path: '/petId', rule: 'unknown' }]);
           if (actor.type === 'client' && pet.current_owner_id !== actor.id) throw forbidden();

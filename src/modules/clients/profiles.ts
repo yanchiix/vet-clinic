@@ -1,15 +1,15 @@
 import type { FastifyRequest } from 'fastify';
 import type { Handlers } from '../../app.ts';
 import { isUniqueViolation } from '../../shared/db.ts';
-import { ApiError, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
+import { ApiError, clientArchived, deletionBlocked, forbidden, invalidRequest, notFound } from '../../shared/errors.ts';
 import { isUuid, requirePhone } from '../../shared/input.ts';
-import { requireAdministrator } from '../access/authorization.ts';
+import { isVeterinarian, requireAdministrator } from '../access/authorization.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { CLIENT_INVITATION_TTL, issueInvitationRow } from './invitations.ts';
 
 export const phoneTaken = () => new ApiError(409, 'phone_already_registered', 'Цей номер уже належить профілю клієнта.');
 
-const PROFILE_COLUMNS = ['id', 'first_name', 'last_name', 'phone', 'email'] as const;
+const PROFILE_COLUMNS = ['id', 'first_name', 'last_name', 'phone', 'email', 'merged_into'] as const;
 /** Поля, які змінює звичайне редагування; телефон — лише REQ-F-008 і REQ-F-009 (REQ-F-011). */
 const EDITABLE_FIELDS = ['firstName', 'lastName', 'email'];
 
@@ -23,10 +23,12 @@ export interface PetSummary {
 
 /** Профіль у форматі `ClientProfile`; перелік тварин — для читання профілю (REQ-F-021, REQ-F-034). */
 export function toClientProfile(
-  row: { id: string; first_name: string; last_name: string; phone: string; email: string | null },
+  row: { id: string; first_name: string; last_name: string; phone: string; email: string | null; merged_into?: string | null },
   pets: PetSummary[] = [],
 ) {
-  return { id: row.id, firstName: row.first_name, lastName: row.last_name, phone: row.phone, email: row.email, pets };
+  const base = { id: row.id, firstName: row.first_name, lastName: row.last_name, phone: row.phone, email: row.email, pets };
+  // `mergedInto` лише в архівного профілю після об’єднання (ADD-003, REQ-F-089).
+  return row.merged_into ? { ...base, mergedInto: row.merged_into } : base;
 }
 
 /**
@@ -93,6 +95,8 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
       if (!isUuid(clientId)) throw notFound();
       const profile = await findProfile(clientId);
       if (!profile) throw notFound();
+      // Архівний профіль ветеринару не показується (REQ-F-089).
+      if (profile.merged_into !== null && isVeterinarian(request.actor)) throw notFound();
       return reply.status(200).send(toClientProfile(profile, await listPets(clientId)));
     },
 
@@ -112,9 +116,14 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
           ...(body.email === undefined ? {} : { email: body.email }),
         })
         .where('id', '=', clientId)
+        .where('merged_into', 'is', null)
         .returning(PROFILE_COLUMNS)
         .executeTakeFirst();
-      if (!profile) throw notFound();
+      if (!profile) {
+        // Архівний профіль не змінюється (REQ-F-089).
+        if (await findProfile(clientId)) throw clientArchived();
+        throw notFound();
+      }
       return reply.status(200).send(toClientProfile(profile, await listPets(clientId)));
     },
 
@@ -128,13 +137,21 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
       await deps.db.transaction().execute(async (trx) => {
         const target = await trx
           .selectFrom('client_profile')
-          .select(['id', 'password_hash'])
+          .select(['id', 'password_hash', 'merged_into'])
           .where('id', '=', clientId)
           .forUpdate()
           .executeTakeFirst();
         if (!target) throw notFound();
         const blocking: string[] = [];
         if (target.password_hash !== null) blocking.push('password');
+        // Профіль із слідом об’єднання (архівний або залишуваний) не видаляється (ADD-003).
+        const merge = await trx
+          .selectFrom('client_merge')
+          .select('id')
+          .where((eb) => eb.or([eb('kept_client_id', '=', clientId), eb('duplicate_client_id', '=', clientId)]))
+          .limit(1)
+          .executeTakeFirst();
+        if (target.merged_into !== null || merge) blocking.push('merges');
         const pet = await trx.selectFrom('pet').select('id').where('current_owner_id', '=', clientId).limit(1).executeTakeFirst();
         if (pet) blocking.push('pets');
         const appointment = await trx.selectFrom('appointment').select('id').where('client_id', '=', clientId).limit(1).executeTakeFirst();
@@ -161,11 +178,12 @@ export function createClientProfileHandlers(deps: ModuleDeps): Handlers {
         // Блокування рядка впорядковує одночасні видачі: чинним лишається одне посилання.
         const client = await trx
           .selectFrom('client_profile')
-          .select(['id', 'password_hash'])
+          .select(['id', 'password_hash', 'merged_into'])
           .where('id', '=', clientId)
           .forUpdate()
           .executeTakeFirst();
         if (!client) throw notFound();
+        if (client.merged_into !== null) throw clientArchived();
         if (client.password_hash !== null) {
           throw forbidden('client_already_activated', 'Профіль уже має пароль; запрошення не видається.');
         }

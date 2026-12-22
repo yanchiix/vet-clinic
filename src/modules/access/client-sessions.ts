@@ -68,6 +68,8 @@ export function createClientSessionHandlers(deps: ModuleDeps): Handlers {
         .selectFrom('client_profile')
         .select(['id', 'password_hash'])
         .where('phone', '=', phone)
+        // Архівний профіль після об’єднання не входить (REQ-F-089): відповідь як при невірних облікових даних.
+        .where('merged_into', 'is', null)
         .executeTakeFirst();
       const passwordMatches = await verifyPassword(profile?.password_hash ?? (await getDummyHash()), body.password);
       if (!profile || profile.password_hash === null || !passwordMatches) {

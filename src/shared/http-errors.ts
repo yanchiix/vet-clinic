@@ -1,7 +1,8 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import * as openapiGlue from 'fastify-openapi-glue';
 import type { SecurityError } from 'fastify-openapi-glue';
-import { ApiError, invalidRequest, notFound, unauthorized, type ValidationIssue } from './errors.ts';
+import { isArchivedClientViolation } from './db.ts';
+import { ApiError, clientArchived, invalidRequest, notFound, unauthorized, type ValidationIssue } from './errors.ts';
 
 /** Клас помилки схем безпеки плагіна (типи плагіна оголошують його лише як тип). */
 const SecurityErrorClass = (openapiGlue as unknown as { SecurityError: abstract new (...args: never[]) => SecurityError }).SecurityError;
@@ -9,6 +10,8 @@ const SecurityErrorClass = (openapiGlue as unknown as { SecurityError: abstract 
 /** Зводить будь-яку помилку до задекларованої в контракті відповіді `ApiError`. */
 export function toApiError(error: FastifyError | Error): ApiError {
   if (error instanceof ApiError) return error;
+  // Тригер БД не дозволяє посилатися на архівний профіль клієнта (ADD-003, REQ-F-089).
+  if (isArchivedClientViolation(error)) return clientArchived();
   if (error instanceof SecurityErrorClass) {
     // Жодна схема безпеки не пройшла. Чинний токен іншої ролі — 403; збій перевірки
     // (наприклад, БД) не маскується під 401; інакше — 401.

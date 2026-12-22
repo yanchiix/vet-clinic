@@ -1,7 +1,7 @@
 import { sql } from 'kysely';
 import type { Handlers } from '../../app.ts';
 import { deletionBlocked, invalidRequest } from '../../shared/errors.ts';
-import { requireAdministrator, requireStaff } from '../access/authorization.ts';
+import { isAdministrator, requireAdministrator, requireStaff } from '../access/authorization.ts';
 import type { ModuleDeps } from '../deps.ts';
 import { findPet } from './access.ts';
 
@@ -17,13 +17,17 @@ export function createPetSearchHandlers(deps: ModuleDeps): Handlers {
       requireStaff(request);
       const { phone, namePart } = request.query as { phone?: string; namePart?: string };
       if (!phone && !namePart) throw invalidRequest([{ in: 'query', path: '/phone', rule: 'criteria_required' }]);
-      let query = deps.db.selectFrom('client_profile').select(['id', 'first_name', 'last_name', 'phone']);
+      let query = deps.db.selectFrom('client_profile').select(['id', 'first_name', 'last_name', 'phone', 'merged_into']);
       if (phone) query = query.where('phone', '=', phone);
+      // Архівний профіль бачить лише адміністратор і лише за повним номером (REQ-F-089).
+      if (!(isAdministrator(request.actor) && phone && !namePart)) query = query.where('merged_into', 'is', null);
       if (namePart) {
         query = query.where((eb) => eb.or([containsText('first_name', namePart), containsText('last_name', namePart)]));
       }
       const rows = await query.orderBy('last_name').orderBy('first_name').orderBy('phone').execute();
-      return reply.status(200).send({ items: rows.map((r) => ({ id: r.id, firstName: r.first_name, lastName: r.last_name, phone: r.phone })) });
+      return reply.status(200).send({
+        items: rows.map((r) => ({ id: r.id, firstName: r.first_name, lastName: r.last_name, phone: r.phone, ...(r.merged_into ? { mergedInto: r.merged_into } : {}) })),
+      });
     },
 
     // REQ-F-035: частина клички або точний мікрочип; лише передбачені пошукові поля

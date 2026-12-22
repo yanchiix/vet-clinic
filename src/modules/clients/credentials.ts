@@ -18,6 +18,7 @@ export function createClientCredentialHandlers(deps: ModuleDeps): Handlers {
       .select(['id', 'password_hash'])
       .where('phone', '=', phone)
       .where('password_hash', 'is not', null)
+      .where('merged_into', 'is', null)
       .executeTakeFirst();
 
   return {
