@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ApiError } from '../../api/errors.ts';
 import { useApp } from '../../app/context.tsx';
 import type { Items, StaffAccount } from '../../api/types.ts';
 import { PageHead } from '../../components/shared/PageHead.tsx';
@@ -23,7 +24,16 @@ export function AdminSchedule() {
   const [vetId, setVetId] = useState('');
   const [date, setDate] = useState('');
   const ready = vetId !== '' && /^\d{4}-\d{2}-\d{2}$/.test(date);
-  const schedule = useResource(() => api.call<{ intervals: Interval[] }>('getStaffScheduleForDate', { path: { staffId: vetId, date } }), [vetId, date], ready);
+  // 404 за контрактом означає, що розклад на дату ще не задано: це порожній розклад, а не помилка (REQ-F-036).
+  const schedule = useResource(
+    () =>
+      api.call<{ intervals: Interval[] }>('getStaffScheduleForDate', { path: { staffId: vetId, date } }).catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 404) return { intervals: [] };
+        throw e;
+      }),
+    [vetId, date],
+    ready,
+  );
   const [intervals, setIntervals] = useState<Interval[]>([]);
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [formError, setFormError] = useState<string>();
@@ -89,6 +99,7 @@ export function AdminSchedule() {
               {saved ? <Alert tone="success">Розклад збережено.</Alert> : null}
               {intervals.length === 0 ? <p className="list__meta">На цю дату інтервалів немає: ветеринар не приймає.</p> : null}
               {intervals.map((item, index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: інтервали не мають власного ID, поля повністю керовані станом
                 <div key={index} className="form-grid form-grid--2">
                   <Field label={`Початок ${index + 1}`} type="time" value={item.start} onChange={(e) => update(index, { start: e.target.value })} />
                   <Field label={`Кінець ${index + 1}`} type="time" value={item.end} onChange={(e) => update(index, { end: e.target.value })} error={errors[index]} />
