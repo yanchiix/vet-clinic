@@ -7,15 +7,17 @@ interface Problem {
 }
 
 /** Послідовно фокусує кожен інтерактивний елемент сторінки (зі скролом) і перевіряє, що він видимий і досяжний для дотику. */
+const INTERACTIVE = 'main a[href], main button, main input:not([type=hidden]), main select, main textarea, main summary';
+
 async function reachProblems(page: Page): Promise<{ checked: number; problems: Problem[] }> {
-  return page.evaluate(() => {
+  return page.evaluate((interactive) => {
     // Плавне прокручування асинхронне: для вимірювання вимикаємо його.
     document.documentElement.style.scrollBehavior = 'auto';
     const nav = document.querySelector('.cab-nav');
     const top = document.querySelector('.cab-brand');
     const navTop = nav ? nav.getBoundingClientRect().top : window.innerHeight;
     const topBottom = top ? top.getBoundingClientRect().bottom : 0;
-    const selector = 'main a[href], main button, main input:not([type=hidden]), main select, main textarea, main summary';
+    const selector = interactive;
     const problems: { what: string; why: string }[] = [];
     let checked = 0;
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
@@ -34,11 +36,13 @@ async function reachProblems(page: Page): Promise<{ checked: number; problems: P
       if (el.tagName !== 'INPUT' && el.tagName !== 'SELECT' && el.tagName !== 'TEXTAREA' && (r.height < 32 || r.width < 32) && !el.closest('p, li > div, td, label')) problems.push({ what: label, why: `мала цільова область ${Math.round(r.width)}×${Math.round(r.height)}` });
     }
     return { checked, problems };
-  });
+  }, INTERACTIVE);
 }
 
 export async function expectReachable(page: Page, where: string) {
   await page.waitForLoadState('networkidle');
+  // `networkidle` не гарантує, що форму вже відображено: чекаємо на перший інтерактивний елемент.
+  await page.locator(INTERACTIVE).first().waitFor({ state: 'visible' });
   const { checked, problems } = await reachProblems(page);
   expect(checked, `${where}: на сторінці немає інтерактивних елементів`).toBeGreaterThan(0);
   expect(problems, `${where}: ${JSON.stringify(problems)}`).toEqual([]);
