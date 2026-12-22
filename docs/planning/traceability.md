@@ -132,14 +132,14 @@ Local ticket IDs and GitHub issue numbers are both shown. RELEASE-GATE G04 (#25)
 
 - ADD-003 adds **4** requirements REQ-F-087–REQ-F-090 with AC-F-087–AC-F-090 and BDD-063–BDD-075; baseline IDs are not renumbered.
 - A03 ([#27](https://github.com/yanchiix/vet-clinic/issues/27)) — спека й контракт; F11 ([#28](https://github.com/yanchiix/vet-clinic/issues/28)) — реалізація й інтерфейс.
-- Контракт 0.3.0: API-GATE GO (22.12.2026); тестів і реалізації ще немає.
+- Контракт 0.3.0: API-GATE GO (22.12.2026); F11 реалізовано (TEST-GATE: GO), автотести й ручна валідація — нижче.
 
 | REQ-ID | AC-ID | BDD-ID | Тікети | Основні вимоги-залежності |
 |---|---|---|---|---|
-| REQ-F-087 | AC-F-087 | BDD-063, 064, 067, 068, 069, 070, 072, 073 | A03, F11 | REQ-F-009, REQ-F-031, REQ-F-042, REQ-F-060 |
-| REQ-F-088 | AC-F-088 | BDD-065, 066, 067, 068, 069, 070, 072 | A03, F11 | REQ-F-054, REQ-F-064, REQ-F-068, REQ-NF-015 |
-| REQ-F-089 | AC-F-089 | BDD-071, 073, 075 | A03, F11 | REQ-F-002, REQ-F-076, REQ-F-086, REQ-NF-012, REQ-NF-014 |
-| REQ-F-090 | AC-F-090 | BDD-074 | A03, F11 | REQ-NF-001, REQ-NF-002, REQ-NF-015 |
+| REQ-F-087 | AC-F-087 | BDD-063, 064, 067, 068, 069, 070, 072, 073 | A03 (#27), F11 (#28) | REQ-F-009, REQ-F-031, REQ-F-042, REQ-F-060 |
+| REQ-F-088 | AC-F-088 | BDD-065, 066, 067, 068, 069, 070, 072 | A03 (#27), F11 (#28) | REQ-F-054, REQ-F-064, REQ-F-068, REQ-NF-015 |
+| REQ-F-089 | AC-F-089 | BDD-071, 073, 075 | A03 (#27), F11 (#28) | REQ-F-002, REQ-F-076, REQ-F-086, REQ-NF-012, REQ-NF-014 |
+| REQ-F-090 | AC-F-090 | BDD-074 | A03 (#27), F11 (#28) | REQ-NF-001, REQ-NF-002, REQ-NF-015 |
 
 ## ADD-002 (14.11.2026)
 
@@ -301,7 +301,7 @@ Human погодила Human Validation у межах перевірених с�
 | REQ-F-001, REQ-F-002, REQ-F-004 | базовий 3 (створення клієнта, дубль номера, запрошення) | PASS |
 | REQ-F-013 | базові 1, 2 (вхід працівника, пошук клієнта) | PASS |
 | REQ-F-054, REQ-F-064, REQ-NF-015 | базові 4, 6, 8; V-01, V-03 | PASS |
-| REQ-F-037 | базовий 5 (зайнятий слот відхилено) | PASS із зауваженням 1 (код відповіді; звірити з REQ-F-040) |
+| REQ-F-041 | базовий 5 (зайнятий слот відхилено) | PASS; загальне повідомлення про конфлікт підтверджено Human (зауваження 1) |
 | REQ-F-005 | базовий 7 (вхід клієнта) | PASS |
 | REQ-F-087 | V-04…V-06, V-09, V-11а | PASS |
 | REQ-F-088 | V-03, V-10, V-11 | PASS |
